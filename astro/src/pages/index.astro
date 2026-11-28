@@ -5,6 +5,7 @@ import Card from '../components/Card.astro'
 import FormBuilder from '../components/FormBuilder.astro'
 import { sanityClient } from 'sanity:client'
 import HeroLighting from '../components/HeroLighting.astro'
+import homepageCard from '../assets/homepage-blue-hour.jpg'
 
 const products = await sanityClient.fetch(`*[_type == "product"]`)
 const featuredProductSlugs = [
@@ -30,6 +31,8 @@ const orderedProducts = featuredProduct
 const meta = {
   title: 'Loumarc Signs | High-end full service sign experts',
   canonicalURL: 'https://loumarcsigns.com/',
+  image: homepageCard.src,
+  imageAlt: 'Loumarc Signs. Illuminated Amazon channel letters at blue hour. Bringing visibility to your goals.',
 }
 ---
 
