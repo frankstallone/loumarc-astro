@@ -189,7 +189,6 @@ const sources = await Promise.all(
     --nav-ink: var(--slate-950);
     --text-edge: rgb(255 255 255 / 40%);
     --nav-edge: rgb(255 255 255 / 40%);
-    --scene-rule: rgb(9 17 26 / 40%);
     --logo-filter: brightness(0);
     --scene-gutter: clamp(1.25rem, 4vw, 5.5rem);
   }
@@ -197,8 +196,6 @@ const sources = await Promise.all(
     --scene-ink: var(--slate-025);
     --scene-copy: var(--slate-075);
     --text-edge: rgb(0 0 0 / 48%);
-
-    --scene-rule: rgb(246 248 250 / 34%);
   }
   :global(.home-header[data-night-nav]) {
     --nav-ink: var(--slate-025);
@@ -252,7 +249,6 @@ const sources = await Promise.all(
     grid-template-columns: 56% 1fr;
     align-items: end;
     padding-block: 1.5rem clamp(1.5rem, 3.3vw, 3.75rem);
-    border-block-end: 1px solid var(--scene-rule);
   }
   h1 {
     margin: 0;
