@@ -112,9 +112,17 @@ const sources = await Promise.all(
     video.canPlayType('video/mp4; codecs="avc1.640028"')
   ) {
     const crop = window.matchMedia(portrait.media)
-    const frameCount = Number(slider.max) + 1
+    // The videos contain a frame for each half-percent, including both ends.
+    const framesPerPercent = 2
+    const frameCount = Number(slider.max) * framesPerPercent + 1
     const frameTime = () =>
-      ((slider.valueAsNumber + 0.5) / frameCount) * video.duration
+      ((slider.valueAsNumber * framesPerPercent + 0.5) / frameCount) *
+      video.duration
+    const displayedPercent = () =>
+      Math.min(
+        frameCount - 1,
+        Math.floor((video.currentTime * frameCount) / video.duration),
+      ) / framesPerPercent
     const stops: Record<number, string> = {
       0: 'Daylight',
       50: 'Dusk',
@@ -157,30 +165,34 @@ const sources = await Promise.all(
       intro.abort()
       window.clearTimeout(delay)
       cancelAnimationFrame(animation)
-      if (playingIntro) video.pause()
+      if (playingIntro) {
+        video.pause()
+        const value = Math.round(slider.valueAsNumber)
+        slider.step = '1'
+        slider.valueAsNumber = value
+        updateLabel(value)
+      }
       playingIntro = false
     }
     const followPlayback = () => {
       if (!playingIntro) return
-      const frame = Math.min(
-        frameCount - 1,
-        Math.floor((video.currentTime / video.duration) * frameCount),
-      )
-      if (frame !== slider.valueAsNumber) {
-        slider.valueAsNumber = frame
-        updateLabel(frame)
+      const value = displayedPercent()
+      if (value !== slider.valueAsNumber) {
+        slider.valueAsNumber = value
+        updateLabel(value)
+        showFrame(value)
       }
-      showFrame(frame)
       if (video.ended) stopIntro()
       else animation = requestAnimationFrame(followPlayback)
     }
     const scheduleIntro = () => {
+      if (slider.valueAsNumber !== 0) return
+      load()
       delay = window.setTimeout(async () => {
         if (document.hidden || motion.matches || slider.valueAsNumber !== 0)
           return
-        load()
         playingIntro = true
-        video.playbackRate = 0.85
+        slider.step = '0.5'
         try {
           await video.play()
           followPlayback()
@@ -224,10 +236,7 @@ const sources = await Promise.all(
     })
     video.addEventListener('seeked', () => {
       if (playingIntro) return
-      const frame = Math.floor(
-        (video.currentTime * frameCount) / video.duration,
-      )
-      showFrame(slider.valueAsNumber ? frame : 0)
+      showFrame(slider.valueAsNumber ? displayedPercent() : 0)
       if (
         Math.abs(video.currentTime - frameTime()) >
         video.duration / frameCount / 2
