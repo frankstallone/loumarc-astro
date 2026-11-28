@@ -83,7 +83,7 @@ const sources = await Promise.all(
       aria-valuetext="Daylight"
     />
     <div class="lighting__labels" aria-hidden="true">
-      <span>Daylight</span><span>Amber dusk</span><span>Blue hour</span>
+      <span>Daylight</span><span>Dusk</span><span>Blue hour</span>
     </div>
   </div>
 </figure>
@@ -117,7 +117,7 @@ const sources = await Promise.all(
       ((slider.valueAsNumber + 0.5) / frameCount) * video.duration
     const stops: Record<number, string> = {
       0: 'Daylight',
-      50: 'Amber dusk',
+      50: 'Dusk',
       100: 'Blue hour',
     }
 
@@ -146,7 +146,7 @@ const sources = await Promise.all(
     slider.addEventListener('input', () => {
       const value = slider.valueAsNumber
       const interval =
-        value < 50 ? 'Daylight to amber dusk' : 'Amber dusk to blue hour'
+        value < 50 ? 'Daylight to dusk' : 'Dusk to blue hour'
       slider.setAttribute(
         'aria-valuetext',
         stops[value] ?? `${value} percent, ${interval}`,
