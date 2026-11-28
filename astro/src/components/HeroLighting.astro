@@ -140,26 +140,90 @@ const sources = await Promise.all(
         video.src = source
       }
     }
-    control.hidden = false
-    slider.addEventListener('focus', load)
-    slider.addEventListener('pointerdown', load)
-    slider.addEventListener('input', () => {
-      const value = slider.valueAsNumber
-      const interval =
-        value < 50 ? 'Daylight to dusk' : 'Dusk to blue hour'
+    const updateLabel = (value: number) => {
+      const interval = value < 50 ? 'Daylight to dusk' : 'Dusk to blue hour'
       slider.setAttribute(
         'aria-valuetext',
         stops[value] ?? `${value} percent, ${interval}`,
       )
-      if (!value) showFrame(0)
+    }
+
+    const intro = new AbortController()
+    const motion = window.matchMedia('(prefers-reduced-motion: reduce)')
+    let delay = 0
+    let animation = 0
+    let playingIntro = false
+    const stopIntro = () => {
+      intro.abort()
+      window.clearTimeout(delay)
+      cancelAnimationFrame(animation)
+      if (playingIntro) video.pause()
+      playingIntro = false
+    }
+    const followPlayback = () => {
+      if (!playingIntro) return
+      const frame = Math.min(
+        frameCount - 1,
+        Math.floor((video.currentTime / video.duration) * frameCount),
+      )
+      if (frame !== slider.valueAsNumber) {
+        slider.valueAsNumber = frame
+        updateLabel(frame)
+      }
+      showFrame(frame)
+      if (video.ended) stopIntro()
+      else animation = requestAnimationFrame(followPlayback)
+    }
+    const scheduleIntro = () => {
+      delay = window.setTimeout(async () => {
+        if (document.hidden || motion.matches || slider.valueAsNumber !== 0)
+          return
+        load()
+        playingIntro = true
+        video.playbackRate = 0.85
+        try {
+          await video.play()
+          followPlayback()
+        } catch {
+          stopIntro()
+        }
+      }, 3000)
+    }
+    const takeControl = () => {
+      stopIntro()
       load()
+    }
+    control.hidden = false
+    if (!motion.matches && !document.hidden) {
+      const options = { signal: intro.signal }
+      motion.addEventListener('change', stopIntro, options)
+      document.addEventListener('visibilitychange', stopIntro, options)
+      window.addEventListener('pagehide', stopIntro, options)
+      if (document.readyState === 'complete') scheduleIntro()
+      else
+        window.addEventListener('load', scheduleIntro, {
+          ...options,
+          once: true,
+        })
+    }
+    slider.addEventListener('focus', takeControl)
+    slider.addEventListener('pointerdown', takeControl)
+    slider.addEventListener('input', () => {
+      takeControl()
+      const value = slider.valueAsNumber
+      updateLabel(value)
+      if (!value) showFrame(0)
       seek()
     })
     crop.addEventListener('change', () => {
+      stopIntro()
       if (video.src) load()
     })
-    video.addEventListener('loadedmetadata', seek)
+    video.addEventListener('loadedmetadata', () => {
+      if (!playingIntro) seek()
+    })
     video.addEventListener('seeked', () => {
+      if (playingIntro) return
       const frame = Math.floor(
         (video.currentTime * frameCount) / video.duration,
       )
@@ -171,6 +235,7 @@ const sources = await Promise.all(
         seek()
     })
     video.addEventListener('error', () => {
+      stopIntro()
       showFrame(0)
       control.hidden = true
     })
