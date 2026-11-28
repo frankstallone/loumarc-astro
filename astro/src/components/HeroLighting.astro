@@ -1,23 +1,51 @@
 ---
-import { Picture } from 'astro:assets'
-import daylight from '../assets/Amazon-trusts-Loumarc-Signs-Channel-Letters-Signs-02.jpg'
+import { getImage, Image } from 'astro:assets'
+import daylight from '../assets/amazon-lighting/daylight.jpg'
+import portrait from '../assets/amazon-lighting/daylight-portrait.jpg'
 import smallSequence from '../assets/amazon-lighting/small.mp4?url'
 import wideSequence from '../assets/amazon-lighting/wide.mp4?url'
+
+const portraitMedia = '(max-width: 52rem) and (max-aspect-ratio: 1/1)'
+const sources = await Promise.all(
+  [
+    { src: portrait, widths: [480, 720, portrait.width], media: portraitMedia },
+    { src: daylight, widths: [800, 1280, daylight.width], media: undefined },
+  ].map(async ({ src, widths, media }) => ({
+    media,
+    image: await getImage({ src, widths, format: 'webp', quality: 87 }),
+  })),
+)
 ---
 
 <figure class="lighting" data-hero-lighting>
   <div class="lighting__photo">
-    <Picture
-      src={daylight}
-      widths={[600, 1000, 1600, 2200, daylight.width]}
-      sizes="100vw"
-      alt="Amazon channel-letter sign created by Loumarc Signs"
-      fetchpriority="high"
-      loading="eager"
-      quality={85}
-      formats={['avif', 'webp']}
-      decoding="async"
-    />
+    <picture>
+      {
+        sources.map(({ media, image }) => (
+          <Fragment>
+            <source
+              media={media}
+              type="image/webp"
+              srcset={image.srcSet.attribute}
+              sizes="100vw"
+            />
+            {media && (
+              <source media={media} type="image/jpeg" srcset={portrait.src} />
+            )}
+          </Fragment>
+        ))
+      }
+      <Image
+        src={daylight}
+        widths={[800, 1280, daylight.width]}
+        sizes="100vw"
+        alt="Amazon channel letters and blue smile on a paneled building facade"
+        fetchpriority="high"
+        loading="eager"
+        quality={85}
+        decoding="async"
+      />
+    </picture>
     <video
       aria-hidden="true"
       muted
@@ -26,6 +54,23 @@ import wideSequence from '../assets/amazon-lighting/wide.mp4?url'
       data-small={smallSequence}
       data-wide={wideSequence}></video>
   </div>
+
+  <div class="lighting__copy">
+    <h1 id="home-heading">Bringing visibility <span>to your goals.</span></h1>
+    <div class="lighting__detail">
+      <p>
+        We guide your sign project with expertise and craftsmanship, so your
+        business gets noticed—and remembered.
+      </p>
+      <div class="lighting__actions">
+        <a class="button" href="#contact-form">Start a sign project</a>
+        <a class="lighting__link" href="#products"
+          >Explore sign types <span aria-hidden="true">↓</span></a
+        >
+      </div>
+    </div>
+  </div>
+
   <div class="lighting__control" hidden>
     <label for="sign-lighting" class="sr-only">Sign lighting</label>
     <input
@@ -46,48 +91,91 @@ import wideSequence from '../assets/amazon-lighting/wide.mp4?url'
 
 <script>
   const figure = document.querySelector<HTMLElement>('[data-hero-lighting]')
+  const header = figure?.closest('header')
   const video = figure?.querySelector('video')
   const control = figure?.querySelector<HTMLElement>('.lighting__control')
   const slider = figure?.querySelector('input')
+  const portrait = figure?.querySelector('source[media]')
+
+  if (header) {
+    const updateNavigation = () =>
+      header.toggleAttribute('data-scrolled', window.scrollY > 12)
+    updateNavigation()
+    window.addEventListener('scroll', updateNavigation, { passive: true })
+  }
 
   if (
+    header &&
     video &&
     control &&
     slider &&
+    portrait instanceof HTMLSourceElement &&
     video.canPlayType('video/mp4; codecs="avc1.640028"')
   ) {
-    control.hidden = false
-
-    // The time-lapse has one exposure for each integer on the slider. Seek to
-    // the middle of the frame so both endpoints work across media decoders.
+    const crop = window.matchMedia(portrait.media)
     const frameCount = Number(slider.max) + 1
+    const frameTime = () =>
+      ((slider.valueAsNumber + 0.5) / frameCount) * video.duration
     const stops: Record<number, string> = {
       0: 'Daylight',
       50: 'Amber dusk',
       100: 'Blue hour',
     }
-    const frameTime = () => {
-      return ((slider.valueAsNumber + 0.5) / frameCount) * video.duration
-    }
 
-    const loadSequence = () => {
-      if (!video.src) {
-        video.preload = 'auto'
-        const source = window.matchMedia('(max-width: 44rem)').matches
-          ? video.dataset.small
-          : video.dataset.wide
-        if (source) video.src = source
+    // Pair the inks and their backing with the displayed exposure, including
+    // the daylight poster while a requested frame or a new crop is loading.
+    const showFrame = (value: number) => {
+      video.classList.toggle('is-visible', value > 0)
+      header.toggleAttribute('data-evening', value >= 65)
+      header.toggleAttribute('data-twilight', value >= 26 && value <= 84)
+      // The sky and the wall reach middle grey at different times. Compress
+      // each region’s tonal range briefly while its foreground ink changes.
+      for (const [part, crossover] of [
+        ['copy', 65],
+        ['nav', 70],
+      ] as const) {
+        const distance = Math.abs(value - crossover + 0.5)
+        const edge = Math.min(1, Math.max(0, (distance - 2) / 24))
+        const amberLift = 0.26 * Math.max(0, 1 - Math.abs(value - 38) / 23)
+        const opacity = Math.max(
+          amberLift,
+          0.985 * (1 - edge * edge * (3 - 2 * edge)),
+        )
+        const tone = Math.round(
+          123 - (value - crossover + 0.5) * 3.7 + (value < crossover ? 4 : -5),
+        )
+        const tint =
+          part === 'copy'
+            ? [tone + 3, tone, tone - 3]
+            : [tone - 3, tone, tone + 4]
+        header.style.setProperty('--' + part + '-backing', tint.join(' '))
+        header.style.setProperty('--' + part + '-opacity', String(opacity))
       }
+      const twilight = Math.min(1, Math.max(0, (value - 50) / 27))
+      header.style.setProperty(
+        '--day-wash',
+        String((0.09 + Math.min(value, 50) * 0.003) * (1 - twilight)),
+      )
+      header.style.setProperty('--night-wash', String(twilight * 0.15))
+      header.style.setProperty('--day-top', String(0.48 * (1 - twilight)))
+      header.style.setProperty('--night-top', String(0.31 * twilight))
+      header.toggleAttribute('data-night-nav', value >= 70)
     }
-
     const seek = () => {
-      if (Number.isFinite(video.duration) && !video.seeking) {
+      if (Number.isFinite(video.duration) && !video.seeking)
         video.currentTime = frameTime()
+    }
+    const load = () => {
+      const source = crop.matches ? video.dataset.small : video.dataset.wide
+      if (source && video.getAttribute('src') !== source) {
+        showFrame(0)
+        video.preload = 'auto'
+        video.src = source
       }
     }
-
-    slider.addEventListener('focus', loadSequence)
-    slider.addEventListener('pointerdown', loadSequence)
+    control.hidden = false
+    slider.addEventListener('focus', load)
+    slider.addEventListener('pointerdown', load)
     slider.addEventListener('input', () => {
       const value = slider.valueAsNumber
       const interval =
@@ -96,73 +184,202 @@ import wideSequence from '../assets/amazon-lighting/wide.mp4?url'
         'aria-valuetext',
         stops[value] ?? `${value} percent, ${interval}`,
       )
-      if (value === 0) video.classList.remove('is-visible')
-      loadSequence()
+      if (!value) showFrame(0)
+      load()
       seek()
     })
-
+    crop.addEventListener('change', () => {
+      if (video.src) load()
+    })
     video.addEventListener('loadedmetadata', seek)
     video.addEventListener('seeked', () => {
-      video.classList.toggle('is-visible', slider.valueAsNumber > 0)
-      // While decoding, input can advance or reverse several frames.
+      const frame = Math.floor(
+        (video.currentTime * frameCount) / video.duration,
+      )
+      showFrame(slider.valueAsNumber ? frame : 0)
       if (
         Math.abs(video.currentTime - frameTime()) >
         video.duration / frameCount / 2
-      ) {
+      )
         seek()
-      }
     })
     video.addEventListener('error', () => {
-      video.classList.remove('is-visible')
+      showFrame(0)
       control.hidden = true
     })
   }
 </script>
 
 <style>
+  :global(.home-header) {
+    --slate-025: #f6f8fa;
+    --slate-075: #e6edf2;
+    --slate-900: #111c28;
+    --slate-950: #09111a;
+    --amber-950: #190f01;
+    --scene-ink: var(--slate-950);
+    --scene-copy: var(--slate-900);
+    --day-wash: 0.09;
+    --night-wash: 0;
+    --day-top: 0.48;
+    --night-top: 0;
+    --nav-ink: var(--slate-950);
+    --copy-opacity: 0;
+    --nav-opacity: 0;
+    --copy-backing: 135 133 130;
+    --nav-backing: 130 132 135;
+    --scene-rule: rgb(9 17 26 / 40%);
+    --logo-filter: brightness(0);
+    --scene-gutter: clamp(1.25rem, 4vw, 5.5rem);
+  }
+  :global(.home-header[data-evening]) {
+    --scene-ink: var(--slate-025);
+    --scene-copy: var(--slate-075);
+
+    --scene-rule: rgb(246 248 250 / 34%);
+  }
+  :global(.home-header[data-night-nav]) {
+    --nav-ink: var(--slate-025);
+    --logo-filter: brightness(0) invert(1);
+  }
+
   .lighting {
+    --outline-color: var(--scene-ink);
     position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    display: grid;
+    grid-template-columns: 56% 1fr;
+    grid-template-rows: minmax(25vw, 1fr) auto auto;
+    align-items: end;
+    min-block-size: max(35rem, 46vw, min(100svh, 65vw));
     margin: 0;
-    background: var(--home-sky);
+    padding: 0 var(--scene-gutter) clamp(1rem, 2.3vw, 2.75rem);
+    color: var(--scene-ink);
+    background: #c6cbcd;
+    letter-spacing: 0;
   }
-
-  .lighting__photo {
-    position: relative;
-  }
-
-  .lighting__photo :global(picture),
-  .lighting__photo :global(img) {
-    display: block;
-    inline-size: 100%;
-    block-size: auto;
-  }
-
-  video {
+  .lighting__photo,
+  .lighting__photo::after,
+  .lighting__photo :global(img),
+  .lighting__photo picture,
+  .lighting__photo video {
     position: absolute;
     inset: 0;
     inline-size: 100%;
     block-size: 100%;
-    object-fit: fill;
-    visibility: hidden;
+  }
+  .lighting__photo {
+    z-index: -1;
+  }
+  .lighting__photo :global(img),
+  .lighting__photo video {
+    display: block;
+    object-fit: cover;
+    object-position: 50% 30%;
+  }
+  .lighting__photo::after {
+    content: '';
+    background:
+      linear-gradient(
+        to bottom,
+        rgb(246 248 250 / var(--day-top)),
+        transparent 19%
+      ),
+      linear-gradient(
+        to bottom,
+        rgb(9 17 26 / var(--night-top)),
+        transparent 19%
+      ),
+      linear-gradient(
+        to bottom,
+        transparent 46%,
+        rgb(246 248 250 / var(--day-wash)) 64%
+      ),
+      linear-gradient(
+        to bottom,
+        transparent 46%,
+        rgb(9 17 26 / var(--night-wash)) 64%
+      );
     pointer-events: none;
   }
-
+  video {
+    visibility: hidden;
+  }
   video.is-visible {
     visibility: visible;
   }
-
-  .lighting__control {
-    position: absolute;
-    inset-block-start: var(--space-s);
-    inset-inline-start: var(--gutter);
-    inline-size: min(19rem, calc(100% - 2 * var(--gutter)));
-    padding: 0.25rem 1rem 0.7rem;
-    border: 1px solid rgb(0 0 0 / 12%);
-    border-radius: 12px;
-    background: rgb(252 252 252 / 94%);
-    color: var(--gray1200);
+  .lighting__copy {
+    grid-area: 2 / 1 / 3 / -1;
+    display: grid;
+    grid-template-columns: 56% 1fr;
+    align-items: end;
+    padding-block: 1.5rem clamp(1.5rem, 3.3vw, 3.75rem);
+    border-block-end: 1px solid var(--scene-rule);
   }
-
+  h1 {
+    margin: 0;
+    font-family: var(--font-display);
+    font-size: clamp(3.3rem, 6.32vw, 8rem);
+    font-weight: 300;
+    line-height: 0.94;
+    letter-spacing: -0.045em;
+  }
+  h1 span {
+    display: block;
+  }
+  .lighting__detail {
+    padding-block-end: 0.2rem;
+  }
+  .lighting__detail p {
+    max-inline-size: 27em;
+    margin: 0;
+    color: var(--scene-copy);
+    font-size: clamp(1rem, 1.375vw, 1.65rem);
+    line-height: 1.4;
+    letter-spacing: -0.033em;
+    font-weight: 400;
+    text-wrap: balance;
+  }
+  .lighting__actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.3rem clamp(0.8rem, 1.6vw, 2rem);
+    margin-block-start: clamp(0.75rem, 1.5vw, 1.75rem);
+  }
+  .lighting__actions a {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-block-size: 2.75rem;
+    font-size: clamp(0.92rem, 1.08vw, 1.25rem);
+    font-weight: 550;
+    letter-spacing: -0.026em;
+  }
+  .lighting__actions .button {
+    --spot-color-text: var(--amber-950);
+    padding: 0.85em 1.65em;
+  }
+  .lighting__actions .button:hover {
+    background: #ffcb67;
+  }
+  .lighting__link {
+    gap: 0.45em;
+    text-underline-offset: 0.29em;
+  }
+  .lighting__link:hover {
+    text-decoration: underline;
+    text-decoration-thickness: 2px;
+  }
+  .lighting__link span {
+    font-size: 1.2em;
+  }
+  .lighting__control {
+    grid-area: 3 / 1;
+    inline-size: min(100%, 18rem);
+    margin-block-start: clamp(0.15rem, 0.6vw, 0.65rem);
+  }
   input[type='range'] {
     display: block;
     inline-size: 100%;
@@ -170,99 +387,276 @@ import wideSequence from '../assets/amazon-lighting/wide.mp4?url'
     margin: 0;
     padding: 0;
     border: 0;
-    border-radius: 4px;
-    background: transparent;
+    border-radius: 0.25rem;
+    background:
+      radial-gradient(circle at 7.5px 50%, currentColor 2px, transparent 2.6px),
+      radial-gradient(circle at 50% 50%, currentColor 2px, transparent 2.6px),
+      radial-gradient(
+        circle at calc(100% - 7.5px) 50%,
+        currentColor 2px,
+        transparent 2.6px
+      );
+    color: var(--scene-ink);
     appearance: none;
     cursor: pointer;
   }
-
-  input[type='range']:focus-visible {
+  input:focus-visible {
     outline: 2px solid currentColor;
-    outline-offset: 1px;
+    outline-offset: 2px;
   }
-
   input::-webkit-slider-runnable-track {
-    height: 5px;
-    border-radius: 5px;
-    background: linear-gradient(90deg, #5494bd, #a87442, #263f62);
+    height: 2px;
+    background: currentColor;
   }
-
   input::-moz-range-track {
-    height: 5px;
-    border-radius: 5px;
-    background: linear-gradient(90deg, #5494bd, #a87442, #263f62);
+    height: 2px;
+    background: currentColor;
   }
-
   input::-webkit-slider-thumb {
-    width: 20px;
-    height: 20px;
-    margin-top: -7.5px;
-    border: 2px solid var(--gray1200);
+    width: 15px;
+    height: 15px;
+    margin-top: -6.5px;
+    border: 2px solid currentColor;
     border-radius: 50%;
-    background: var(--gray100);
+    background: var(--bronzeLoud);
     appearance: none;
   }
-
   input::-moz-range-thumb {
-    width: 16px;
-    height: 16px;
-    border: 2px solid var(--gray1200);
+    width: 11px;
+    height: 11px;
+    border: 2px solid currentColor;
     border-radius: 50%;
-    background: var(--gray100);
+    background: var(--bronzeLoud);
   }
-
   .lighting__labels {
     display: grid;
     grid-template-columns: 1fr auto 1fr;
-    margin-block-start: 0.4rem;
-    font-size: var(--step--2);
-    font-weight: 400;
-    letter-spacing: 0;
+    margin-block-start: -0.4rem;
+    color: var(--scene-copy);
+    font-size: clamp(0.78rem, 0.88vw, 0.95rem);
     line-height: 1.25;
+    letter-spacing: -0.025em;
+    font-weight: 500;
+    pointer-events: none;
   }
-
-  .lighting__labels :last-child {
+  .lighting__labels span:last-child {
+    text-align: right;
+  }
+  figcaption {
+    grid-area: 3 / 2;
+    padding-block-start: 0.9rem;
+    color: var(--scene-copy);
+    font-size: clamp(0.79rem, 0.94vw, 1.03rem);
+    line-height: 1.4;
+    letter-spacing: -0.023em;
+    font-weight: 450;
     text-align: end;
   }
-
-  figcaption {
+  /* The fixed navigation gains an opaque surface as soon as it leaves its
+     original position above the photograph. */
+  :global(.home-header #main-navigation) {
+    inset-block-start: 0;
+    inline-size: 100%;
+    padding: clamp(0.65rem, 1.85vw, 2.2rem) var(--scene-gutter);
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    flex-wrap: nowrap;
+    gap: clamp(0.75rem, 3vw, 3rem);
+    color: var(--nav-ink);
+  }
+  :global(.home-header[data-scrolled] #main-navigation) {
+    padding-block: 0.65rem;
+    color: var(--slate-950);
+    background: var(--slate-025);
+    box-shadow: 0 1px rgb(9 17 26 / 15%);
+    --logo-filter: brightness(0);
+  }
+  :global(.home-header #main-navigation .header-logo) {
+    display: flex;
+    margin-inline-end: auto;
+  }
+  :global(.home-header #main-navigation .header-logo img) {
+    width: clamp(7.8rem, 11.45vw, 13.75rem);
+    height: auto;
+    filter: var(--logo-filter);
+  }
+  :global(.home-header #main-navigation .header-logo a) {
+    display: flex;
+    align-items: center;
+    min-block-size: 2.75rem;
+  }
+  :global(.home-header #main-navigation .desktop) {
+    align-items: center;
+    gap: clamp(1rem, 2.1vw, 2.5rem);
+    margin: 0;
+    padding: 0;
+    border-radius: 0;
+    background: transparent;
+  }
+  :global(.home-header #main-navigation .desktop a) {
+    display: inline-flex;
+    align-items: center;
+    min-block-size: 2.75rem;
+    font-size: clamp(0.9rem, 1.08vw, 1.18rem);
+    font-weight: 500;
+    letter-spacing: -0.02em;
+  }
+  :global(.home-header #main-navigation > .button) {
+    display: inline-grid;
+    place-items: center;
+    min-block-size: 2.75rem;
+    padding: 0.45rem clamp(1.2rem, 2vw, 2.5rem);
+    background: transparent;
+    color: inherit;
+    border: 1px solid currentColor;
+    font-weight: 500;
+  }
+  :global(.home-header #main-navigation > .button:hover) {
+    color: var(--slate-950);
+    background: var(--slate-025);
+    border: 1px solid var(--slate-950);
+  }
+  /* The two feathered bands follow the sky and lower facade. Luminosity
+     blending preserves the material's hue as its exposure crosses middle grey. */
+  .lighting__copy {
+    position: relative;
+  }
+  .lighting__copy::before,
+  :global(.home-header #main-navigation)::before {
+    content: '';
     position: absolute;
-    inset-inline-end: var(--gutter);
-    inset-block-end: var(--space-s);
-    max-inline-size: 34ch;
-    padding: var(--space-2xs) var(--space-xs);
-    border-radius: 4px;
-    background: var(--gray1200);
-    color: var(--gray100);
-    font-size: var(--step--2);
-    font-weight: 400;
-    letter-spacing: 0;
-    line-height: 1.35;
+    pointer-events: none;
+    z-index: -1;
   }
-
-  @media (max-width: 44rem) {
+  .lighting__copy::before {
+    inset: -2.5rem calc(-1 * var(--scene-gutter)) -100vh;
+    background: linear-gradient(
+      to bottom,
+      transparent,
+      rgb(var(--copy-backing)) 3.25rem
+    );
+    opacity: var(--copy-opacity);
+    mix-blend-mode: luminosity;
+  }
+  :global(.home-header #main-navigation)::before {
+    inset: 0 0 -3rem;
+    background: linear-gradient(
+      to bottom,
+      rgb(var(--nav-backing)) calc(100% - 3rem),
+      transparent
+    );
+    opacity: var(--nav-opacity);
+  }
+  :global(.home-header[data-scrolled] #main-navigation) {
+    --nav-opacity: 0;
+  }
+  :global(.home-header #main-navigation > .button) {
+    transition-property: transform;
+  }
+  :global(.home-header[data-twilight]:not([data-evening])) {
+    --scene-ink: #010305;
+    --scene-copy: #010305;
+  }
+  :global(.home-header[data-twilight][data-evening]) {
+    --scene-ink: #fff;
+    --scene-copy: #fff;
+  }
+  :global(.home-header[data-twilight]:not([data-night-nav])) {
+    --nav-ink: #010305;
+  }
+  :global(.home-header[data-twilight][data-night-nav]) {
+    --nav-ink: #fff;
+  }
+  @media (max-width: 52rem) {
+    :global(.home-header #main-navigation .desktop-nav) {
+      display: none;
+    }
+    :global(.home-header #main-navigation .mobile-nav) {
+      display: block;
+      order: 2;
+    }
+    :global(.home-header #main-navigation) {
+      gap: 0.65rem;
+    }
+    :global(.home-header .mobile-open) {
+      border: 1px solid currentColor;
+      border-radius: 100%;
+      background: transparent;
+      color: inherit;
+    }
+    :global(.home-header .mobile-nav-container) {
+      z-index: 2;
+    }
+  }
+  @media (max-width: 52rem) and (max-aspect-ratio: 1/1) {
     .lighting {
-      display: grid;
-      justify-items: center;
-      gap: var(--space-xs);
-      padding-block-end: var(--space-s);
+      grid-template-columns: 1fr;
+      grid-template-rows: minmax(73vw, 1fr) auto auto auto;
+      min-block-size: max(41rem, min(100svh, 203vw));
+      padding-block-end: clamp(1.2rem, 4vw, 2rem);
     }
-
-    .lighting__photo {
-      inline-size: 100%;
+    .lighting__photo :global(img),
+    .lighting__photo video {
+      object-position: 50% 0;
     }
-
-    .lighting__control,
+    .lighting__copy {
+      display: block;
+      padding-block: clamp(0.75rem, 3vw, 1.5rem) clamp(1.1rem, 4vw, 2rem);
+    }
+    h1 {
+      font-size: clamp(2.45rem, 12.1vw, 5.5rem);
+    }
+    .lighting__detail {
+      margin-block-start: clamp(1rem, 3.5vw, 1.8rem);
+    }
+    .lighting__detail p {
+      font-size: clamp(1rem, 4.2vw, 1.2rem);
+      max-inline-size: 32em;
+      text-wrap: pretty;
+    }
+    .lighting__control {
+      inline-size: min(100%, 18rem);
+      margin-block-start: 0.15rem;
+    }
     figcaption {
-      position: static;
-    }
-
-    figcaption {
-      max-inline-size: calc(100% - 2 * var(--gutter));
-      text-align: center;
+      grid-area: 4 / 1;
+      justify-self: start;
+      text-align: start;
     }
   }
-
+  @media (max-width: 45rem) and (min-aspect-ratio: 1/1) {
+    .lighting {
+      min-block-size: max(31rem, 60vw);
+    }
+    h1 {
+      font-size: 7vw;
+    }
+    .lighting__copy {
+      grid-template-columns: 50% 1fr;
+      gap: 0.75rem;
+    }
+    .lighting__actions {
+      gap: 0 0.6rem;
+    }
+  }
+  @media (max-width: 22rem) {
+    :global(.home-header #main-navigation) {
+      gap: 0.4rem;
+    }
+    :global(.home-header #main-navigation > .button) {
+      padding-inline: 0.85rem;
+    }
+    .lighting__actions a {
+      font-size: 0.82rem;
+    }
+    .lighting__actions .button {
+      padding-inline: 1.12em;
+    }
+    .lighting__actions {
+      column-gap: 0.375rem;
+    }
+  }
   @media (forced-colors: active) {
     input[type='range'] {
       appearance: auto;
