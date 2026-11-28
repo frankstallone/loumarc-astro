@@ -137,7 +137,7 @@ const sources = await Promise.all(
       header.toggleAttribute('data-night-nav', value >= 70)
     }
     const seek = () => {
-      if (Number.isFinite(video.duration) && !video.seeking)
+      if (video.readyState >= video.HAVE_CURRENT_DATA && !video.seeking)
         video.currentTime = frameTime()
     }
     const load = () => {
@@ -231,8 +231,10 @@ const sources = await Promise.all(
       stopIntro()
       if (video.src) load()
     })
-    video.addEventListener('loadedmetadata', () => {
-      if (!playingIntro) seek()
+    // Seeking before the first frame is decoded can leave iOS Safari stuck
+    // seeking. Daylight already has a poster and needs no initial seek.
+    video.addEventListener('loadeddata', () => {
+      if (!playingIntro && slider.valueAsNumber > 0) seek()
     })
     video.addEventListener('seeked', () => {
       if (playingIntro) return
