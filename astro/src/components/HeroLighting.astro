@@ -122,43 +122,11 @@ const sources = await Promise.all(
       100: 'Blue hour',
     }
 
-    // Pair the inks and their backing with the displayed exposure, including
-    // the daylight poster while a requested frame or a new crop is loading.
+    // Match the text to the displayed frame, including the daylight fallback.
     const showFrame = (value: number) => {
       video.classList.toggle('is-visible', value > 0)
       header.toggleAttribute('data-evening', value >= 65)
       header.toggleAttribute('data-twilight', value >= 26 && value <= 84)
-      // The sky and the wall reach middle grey at different times. Compress
-      // each region’s tonal range briefly while its foreground ink changes.
-      for (const [part, crossover] of [
-        ['copy', 65],
-        ['nav', 70],
-      ] as const) {
-        const distance = Math.abs(value - crossover + 0.5)
-        const edge = Math.min(1, Math.max(0, (distance - 2) / 24))
-        const amberLift = 0.26 * Math.max(0, 1 - Math.abs(value - 38) / 23)
-        const opacity = Math.max(
-          amberLift,
-          0.985 * (1 - edge * edge * (3 - 2 * edge)),
-        )
-        const tone = Math.round(
-          123 - (value - crossover + 0.5) * 3.7 + (value < crossover ? 4 : -5),
-        )
-        const tint =
-          part === 'copy'
-            ? [tone + 3, tone, tone - 3]
-            : [tone - 3, tone, tone + 4]
-        header.style.setProperty('--' + part + '-backing', tint.join(' '))
-        header.style.setProperty('--' + part + '-opacity', String(opacity))
-      }
-      const twilight = Math.min(1, Math.max(0, (value - 50) / 27))
-      header.style.setProperty(
-        '--day-wash',
-        String((0.09 + Math.min(value, 50) * 0.003) * (1 - twilight)),
-      )
-      header.style.setProperty('--night-wash', String(twilight * 0.15))
-      header.style.setProperty('--day-top', String(0.48 * (1 - twilight)))
-      header.style.setProperty('--night-top', String(0.31 * twilight))
       header.toggleAttribute('data-night-nav', value >= 70)
     }
     const seek = () => {
@@ -219,15 +187,9 @@ const sources = await Promise.all(
     --amber-950: #190f01;
     --scene-ink: var(--slate-950);
     --scene-copy: var(--slate-900);
-    --day-wash: 0.09;
-    --night-wash: 0;
-    --day-top: 0.48;
-    --night-top: 0;
     --nav-ink: var(--slate-950);
-    --copy-opacity: 0;
-    --nav-opacity: 0;
-    --copy-backing: 135 133 130;
-    --nav-backing: 130 132 135;
+    --text-edge: rgb(255 255 255 / 40%);
+    --nav-edge: rgb(255 255 255 / 40%);
     --scene-rule: rgb(9 17 26 / 40%);
     --logo-filter: brightness(0);
     --scene-gutter: clamp(1.25rem, 4vw, 5.5rem);
@@ -235,11 +197,13 @@ const sources = await Promise.all(
   :global(.home-header[data-evening]) {
     --scene-ink: var(--slate-025);
     --scene-copy: var(--slate-075);
+    --text-edge: rgb(0 0 0 / 48%);
 
     --scene-rule: rgb(246 248 250 / 34%);
   }
   :global(.home-header[data-night-nav]) {
     --nav-ink: var(--slate-025);
+    --nav-edge: rgb(0 0 0 / 48%);
     --logo-filter: brightness(0) invert(1);
   }
 
@@ -260,7 +224,6 @@ const sources = await Promise.all(
     letter-spacing: 0;
   }
   .lighting__photo,
-  .lighting__photo::after,
   .lighting__photo :global(img),
   .lighting__photo picture,
   .lighting__photo video {
@@ -277,31 +240,6 @@ const sources = await Promise.all(
     display: block;
     object-fit: cover;
     object-position: 50% 30%;
-  }
-  .lighting__photo::after {
-    content: '';
-    background:
-      linear-gradient(
-        to bottom,
-        rgb(246 248 250 / var(--day-top)),
-        transparent 19%
-      ),
-      linear-gradient(
-        to bottom,
-        rgb(9 17 26 / var(--night-top)),
-        transparent 19%
-      ),
-      linear-gradient(
-        to bottom,
-        transparent 46%,
-        rgb(246 248 250 / var(--day-wash)) 64%
-      ),
-      linear-gradient(
-        to bottom,
-        transparent 46%,
-        rgb(9 17 26 / var(--night-wash)) 64%
-      );
-    pointer-events: none;
   }
   video {
     visibility: hidden;
@@ -464,8 +402,10 @@ const sources = await Promise.all(
     flex-wrap: nowrap;
     gap: clamp(0.75rem, 3vw, 3rem);
     color: var(--nav-ink);
+    --text-edge: var(--nav-edge);
   }
   :global(.home-header[data-scrolled] #main-navigation) {
+    --text-edge: transparent;
     padding-block: 0.65rem;
     color: var(--slate-950);
     background: var(--slate-025);
@@ -479,7 +419,7 @@ const sources = await Promise.all(
   :global(.home-header #main-navigation .header-logo img) {
     width: clamp(7.8rem, 11.45vw, 13.75rem);
     height: auto;
-    filter: var(--logo-filter);
+    filter: var(--logo-filter) drop-shadow(0 0 1px var(--text-edge));
   }
   :global(.home-header #main-navigation .header-logo a) {
     display: flex;
@@ -511,48 +451,24 @@ const sources = await Promise.all(
     color: inherit;
     border: 1px solid currentColor;
     font-weight: 500;
+    transition-property: transform;
   }
   :global(.home-header #main-navigation > .button:hover) {
     color: var(--slate-950);
     background: var(--slate-025);
     border: 1px solid var(--slate-950);
+    text-shadow: none;
   }
-  /* The two feathered bands follow the sky and lower facade. Luminosity
-     blending preserves the material's hue as its exposure crosses middle grey. */
-  .lighting__copy {
-    position: relative;
-  }
-  .lighting__copy::before,
-  :global(.home-header #main-navigation)::before {
-    content: '';
-    position: absolute;
-    pointer-events: none;
-    z-index: -1;
-  }
-  .lighting__copy::before {
-    inset: -2.5rem calc(-1 * var(--scene-gutter)) -100vh;
-    background: linear-gradient(
-      to bottom,
-      transparent,
-      rgb(var(--copy-backing)) 3.25rem
-    );
-    opacity: var(--copy-opacity);
-    mix-blend-mode: luminosity;
-  }
-  :global(.home-header #main-navigation)::before {
-    inset: 0 0 -3rem;
-    background: linear-gradient(
-      to bottom,
-      rgb(var(--nav-backing)) calc(100% - 3rem),
-      transparent
-    );
-    opacity: var(--nav-opacity);
-  }
-  :global(.home-header[data-scrolled] #main-navigation) {
-    --nav-opacity: 0;
-  }
+  h1,
+  .lighting__detail p,
+  .lighting__link,
+  .lighting__labels,
+  figcaption,
+  :global(.home-header #main-navigation .desktop a),
   :global(.home-header #main-navigation > .button) {
-    transition-property: transform;
+    text-shadow:
+      0 0 1.5px var(--text-edge),
+      0 0 1px var(--text-edge);
   }
   :global(.home-header[data-twilight]:not([data-evening])) {
     --scene-ink: #010305;
