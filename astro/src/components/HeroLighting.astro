@@ -201,9 +201,22 @@ const sources = await Promise.all(
         }
       }, 3000)
     }
-    const takeControl = () => {
+    let startingDecoder = false
+    const takeControl = async () => {
       stopIntro()
       load()
+      if (video.readyState >= video.HAVE_CURRENT_DATA || startingDecoder) return
+      // Mobile Safari can preload only metadata until a gesture starts playback.
+      startingDecoder = true
+      try {
+        await video.play()
+        video.pause()
+        seek()
+      } catch {
+        // A subsequent touch can start playback if focus alone was insufficient.
+      } finally {
+        startingDecoder = false
+      }
     }
     control.hidden = false
     if (!motion.matches && !document.hidden) {
@@ -234,7 +247,7 @@ const sources = await Promise.all(
     // Seeking before the first frame is decoded can leave iOS Safari stuck
     // seeking. Daylight already has a poster and needs no initial seek.
     video.addEventListener('loadeddata', () => {
-      if (!playingIntro && slider.valueAsNumber > 0) seek()
+      if (!playingIntro && !startingDecoder && slider.valueAsNumber > 0) seek()
     })
     video.addEventListener('seeked', () => {
       if (playingIntro) return
