@@ -86,7 +86,6 @@ const sources = await Promise.all(
       <span>Daylight</span><span>Amber dusk</span><span>Blue hour</span>
     </div>
   </div>
-  <figcaption>Channel letters created for Amazon by Loumarc Signs</figcaption>
 </figure>
 
 <script>
@@ -380,16 +379,6 @@ const sources = await Promise.all(
   .lighting__labels span:last-child {
     text-align: right;
   }
-  figcaption {
-    grid-area: 3 / 2;
-    padding-block-start: 0.9rem;
-    color: var(--scene-copy);
-    font-size: clamp(0.79rem, 0.94vw, 1.03rem);
-    line-height: 1.4;
-    letter-spacing: -0.023em;
-    font-weight: 450;
-    text-align: end;
-  }
   /* The fixed navigation gains an opaque surface as soon as it leaves its
      original position above the photograph. */
   :global(.home-header #main-navigation) {
@@ -463,7 +452,6 @@ const sources = await Promise.all(
   .lighting__detail p,
   .lighting__link,
   .lighting__labels,
-  figcaption,
   :global(.home-header #main-navigation .desktop a),
   :global(.home-header #main-navigation > .button) {
     text-shadow:
@@ -508,7 +496,7 @@ const sources = await Promise.all(
   @media (max-width: 52rem) and (max-aspect-ratio: 1/1) {
     .lighting {
       grid-template-columns: 1fr;
-      grid-template-rows: minmax(73vw, 1fr) auto auto auto;
+      grid-template-rows: minmax(73vw, 1fr) auto auto;
       min-block-size: max(41rem, min(100svh, 203vw));
       padding-block-end: clamp(1.2rem, 4vw, 2rem);
     }
@@ -534,11 +522,6 @@ const sources = await Promise.all(
     .lighting__control {
       inline-size: min(100%, 18rem);
       margin-block-start: 0.15rem;
-    }
-    figcaption {
-      grid-area: 4 / 1;
-      justify-self: start;
-      text-align: start;
     }
   }
   @media (max-width: 45rem) and (min-aspect-ratio: 1/1) {
