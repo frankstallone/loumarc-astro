@@ -1,0 +1,271 @@
+---
+import { Picture } from 'astro:assets'
+import daylight from '../assets/Amazon-trusts-Loumarc-Signs-Channel-Letters-Signs-02.jpg'
+import smallSequence from '../assets/amazon-lighting/small.mp4?url'
+import wideSequence from '../assets/amazon-lighting/wide.mp4?url'
+---
+
+<figure class="lighting" data-hero-lighting>
+  <div class="lighting__photo">
+    <Picture
+      src={daylight}
+      widths={[600, 1000, 1600, 2200, daylight.width]}
+      sizes="100vw"
+      alt="Amazon channel-letter sign created by Loumarc Signs"
+      fetchpriority="high"
+      loading="eager"
+      quality={85}
+      formats={['avif', 'webp']}
+      decoding="async"
+    />
+    <video
+      aria-hidden="true"
+      muted
+      playsinline
+      preload="none"
+      data-small={smallSequence}
+      data-wide={wideSequence}></video>
+  </div>
+  <div class="lighting__control" hidden>
+    <label for="sign-lighting" class="sr-only">Sign lighting</label>
+    <input
+      id="sign-lighting"
+      type="range"
+      min="0"
+      max="100"
+      step="1"
+      value="0"
+      aria-valuetext="Daylight"
+    />
+    <div class="lighting__labels" aria-hidden="true">
+      <span>Daylight</span><span>Amber dusk</span><span>Blue hour</span>
+    </div>
+  </div>
+  <figcaption>Channel letters created for Amazon by Loumarc Signs</figcaption>
+</figure>
+
+<script>
+  const figure = document.querySelector<HTMLElement>('[data-hero-lighting]')
+  const video = figure?.querySelector('video')
+  const control = figure?.querySelector<HTMLElement>('.lighting__control')
+  const slider = figure?.querySelector('input')
+
+  if (
+    video &&
+    control &&
+    slider &&
+    video.canPlayType('video/mp4; codecs="avc1.640028"')
+  ) {
+    control.hidden = false
+
+    // The time-lapse has one exposure for each integer on the slider. Seek to
+    // the middle of the frame so both endpoints work across media decoders.
+    const frameCount = Number(slider.max) + 1
+    const stops: Record<number, string> = {
+      0: 'Daylight',
+      50: 'Amber dusk',
+      100: 'Blue hour',
+    }
+    const frameTime = () => {
+      return ((slider.valueAsNumber + 0.5) / frameCount) * video.duration
+    }
+
+    const loadSequence = () => {
+      if (!video.src) {
+        video.preload = 'auto'
+        const source = window.matchMedia('(max-width: 44rem)').matches
+          ? video.dataset.small
+          : video.dataset.wide
+        if (source) video.src = source
+      }
+    }
+
+    const seek = () => {
+      if (Number.isFinite(video.duration) && !video.seeking) {
+        video.currentTime = frameTime()
+      }
+    }
+
+    slider.addEventListener('focus', loadSequence)
+    slider.addEventListener('pointerdown', loadSequence)
+    slider.addEventListener('input', () => {
+      const value = slider.valueAsNumber
+      const interval =
+        value < 50 ? 'Daylight to amber dusk' : 'Amber dusk to blue hour'
+      slider.setAttribute(
+        'aria-valuetext',
+        stops[value] ?? `${value} percent, ${interval}`,
+      )
+      if (value === 0) video.classList.remove('is-visible')
+      loadSequence()
+      seek()
+    })
+
+    video.addEventListener('loadedmetadata', seek)
+    video.addEventListener('seeked', () => {
+      video.classList.toggle('is-visible', slider.valueAsNumber > 0)
+      // While decoding, input can advance or reverse several frames.
+      if (
+        Math.abs(video.currentTime - frameTime()) >
+        video.duration / frameCount / 2
+      ) {
+        seek()
+      }
+    })
+    video.addEventListener('error', () => {
+      video.classList.remove('is-visible')
+      control.hidden = true
+    })
+  }
+</script>
+
+<style>
+  .lighting {
+    position: relative;
+    margin: 0;
+    background: var(--home-sky);
+  }
+
+  .lighting__photo {
+    position: relative;
+  }
+
+  .lighting__photo :global(picture),
+  .lighting__photo :global(img) {
+    display: block;
+    inline-size: 100%;
+    block-size: auto;
+  }
+
+  video {
+    position: absolute;
+    inset: 0;
+    inline-size: 100%;
+    block-size: 100%;
+    object-fit: fill;
+    visibility: hidden;
+    pointer-events: none;
+  }
+
+  video.is-visible {
+    visibility: visible;
+  }
+
+  .lighting__control {
+    position: absolute;
+    inset-block-start: var(--space-s);
+    inset-inline-start: var(--gutter);
+    inline-size: min(19rem, calc(100% - 2 * var(--gutter)));
+    padding: 0.25rem 1rem 0.7rem;
+    border: 1px solid rgb(0 0 0 / 12%);
+    border-radius: 12px;
+    background: rgb(252 252 252 / 94%);
+    color: var(--gray1200);
+  }
+
+  input[type='range'] {
+    display: block;
+    inline-size: 100%;
+    block-size: 2.75rem;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 4px;
+    background: transparent;
+    appearance: none;
+    cursor: pointer;
+  }
+
+  input[type='range']:focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: 1px;
+  }
+
+  input::-webkit-slider-runnable-track {
+    height: 5px;
+    border-radius: 5px;
+    background: linear-gradient(90deg, #5494bd, #a87442, #263f62);
+  }
+
+  input::-moz-range-track {
+    height: 5px;
+    border-radius: 5px;
+    background: linear-gradient(90deg, #5494bd, #a87442, #263f62);
+  }
+
+  input::-webkit-slider-thumb {
+    width: 20px;
+    height: 20px;
+    margin-top: -7.5px;
+    border: 2px solid var(--gray1200);
+    border-radius: 50%;
+    background: var(--gray100);
+    appearance: none;
+  }
+
+  input::-moz-range-thumb {
+    width: 16px;
+    height: 16px;
+    border: 2px solid var(--gray1200);
+    border-radius: 50%;
+    background: var(--gray100);
+  }
+
+  .lighting__labels {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    margin-block-start: 0.4rem;
+    font-size: var(--step--2);
+    font-weight: 400;
+    letter-spacing: 0;
+    line-height: 1.25;
+  }
+
+  .lighting__labels :last-child {
+    text-align: end;
+  }
+
+  figcaption {
+    position: absolute;
+    inset-inline-end: var(--gutter);
+    inset-block-end: var(--space-s);
+    max-inline-size: 34ch;
+    padding: var(--space-2xs) var(--space-xs);
+    border-radius: 4px;
+    background: var(--gray1200);
+    color: var(--gray100);
+    font-size: var(--step--2);
+    font-weight: 400;
+    letter-spacing: 0;
+    line-height: 1.35;
+  }
+
+  @media (max-width: 44rem) {
+    .lighting {
+      display: grid;
+      justify-items: center;
+      gap: var(--space-xs);
+      padding-block-end: var(--space-s);
+    }
+
+    .lighting__photo {
+      inline-size: 100%;
+    }
+
+    .lighting__control,
+    figcaption {
+      position: static;
+    }
+
+    figcaption {
+      max-inline-size: calc(100% - 2 * var(--gutter));
+      text-align: center;
+    }
+  }
+
+  @media (forced-colors: active) {
+    input[type='range'] {
+      appearance: auto;
+    }
+  }
+</style>

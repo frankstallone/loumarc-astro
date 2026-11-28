@@ -4,9 +4,7 @@ import Header from '../components/Header.astro'
 import Card from '../components/Card.astro'
 import FormBuilder from '../components/FormBuilder.astro'
 import { sanityClient } from 'sanity:client'
-import { Picture } from 'astro:assets'
-
-import heroImage from '../assets/Amazon-trusts-Loumarc-Signs-Channel-Letters-Signs-02.jpg'
+import HeroLighting from '../components/HeroLighting.astro'
 
 const products = await sanityClient.fetch(`*[_type == "product"]`)
 const featuredProductSlugs = [
@@ -121,22 +119,6 @@ const meta = {
         gap: clamp(0.75rem, calc(0.58rem + 0.87vw), 1.25rem);
         margin-block-start: clamp(1.5rem, calc(1.37rem + 0.65vw), 1.88rem);
       }
-
-      .home-hero__media {
-        position: relative;
-        min-block-size: 0;
-        margin: 0;
-        overflow: hidden;
-        background: #b9c9e5;
-      }
-
-      .home-hero__image {
-        display: block;
-        inline-size: 100%;
-        block-size: auto;
-        object-fit: contain;
-        object-position: center;
-      }
     }
   </style>
   <a href="#main" class="sr-only sr-only-focusable">Skip to content</a>
@@ -160,23 +142,7 @@ const meta = {
         </div>
       </div>
 
-      <figure class="home-hero__media">
-        <Picture
-          src={heroImage}
-          widths={[600, 1000, 1600, 2200, heroImage.width]}
-          sizes="100vw"
-          class="home-hero__image"
-          alt="Amazon channel-letter sign created by Loumarc Signs"
-          fetchpriority="high"
-          loading="eager"
-          quality={85}
-          formats={['avif', 'webp']}
-          decoding="async"
-        />
-        <figcaption>
-          Channel letters created for Amazon by Loumarc Signs
-        </figcaption>
-      </figure>
+      <HeroLighting />
     </section>
   </header>
 
@@ -355,37 +321,6 @@ const meta = {
 
   .home-link:active {
     transform: translateY(1px);
-  }
-
-  .home-hero__media {
-    position: relative;
-    min-block-size: 0;
-    margin: 0;
-    overflow: hidden;
-    background: var(--sea300);
-  }
-
-  .home-hero__image {
-    inline-size: 100%;
-    block-size: 100%;
-    object-fit: cover;
-    object-position: center 47%;
-    animation: hero-image-in var(--duration-marketing) var(--ease-out) both;
-  }
-
-  .home-hero figcaption {
-    position: absolute;
-    inset-inline-end: var(--gutter);
-    inset-block-end: var(--space-s);
-    max-inline-size: 34ch;
-    padding: var(--space-2xs) var(--space-xs);
-    border-radius: 4px;
-    background: var(--gray1200);
-    color: var(--gray100);
-    font-size: var(--step--2);
-    font-weight: 400;
-    letter-spacing: 0;
-    line-height: 1.35;
   }
 
   .home-promise {
@@ -669,17 +604,6 @@ const meta = {
     transform: scale(0.97);
   }
 
-  @keyframes hero-image-in {
-    from {
-      opacity: 0.82;
-      transform: scale(1.015);
-    }
-    to {
-      opacity: 1;
-      transform: scale(1);
-    }
-  }
-
   @media (max-width: 62rem) {
     .home-products__grid {
       grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -701,23 +625,12 @@ const meta = {
     .home-hero h1 {
       font-size: clamp(3.5rem, min(7.2vw, 8svh), 5.2rem);
     }
-
-    .home-hero__media {
-      min-block-size: 0;
-      background: var(--home-sky);
-    }
-
-    .home-hero__image {
-      display: block;
-      block-size: auto;
-      object-fit: contain;
-      object-position: center;
-    }
   }
 
   @media (max-width: 44rem) {
     .home-hero {
-      grid-template-rows: minmax(29rem, 56svh) minmax(20rem, 44svh);
+      grid-template-rows: minmax(29rem, 56svh) auto;
+      min-block-size: 0;
     }
 
     .home-hero__copy {
@@ -734,11 +647,6 @@ const meta = {
 
     .home-hero__actions {
       flex-direction: column;
-    }
-
-    .home-hero figcaption {
-      inset-inline: var(--gutter) auto;
-      max-inline-size: min(32ch, calc(100% - (2 * var(--gutter))));
     }
 
     .home-promise .home-promise__inner {
@@ -814,14 +722,9 @@ const meta = {
     .home-contact {
       padding-block: calc(var(--space-2xl) + 4rem) var(--space-2xl);
     }
-
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .home-hero__image {
-      animation: none;
-    }
-
     .home-products__grid :global(.card > a:hover img),
     .home-link:active,
     :global(.home-header #main-navigation .button:hover),
