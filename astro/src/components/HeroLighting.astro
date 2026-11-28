@@ -318,6 +318,7 @@ const sources = await Promise.all(
     margin-block-start: clamp(0.15rem, 0.6vw, 0.65rem);
   }
   input[type='range'] {
+    --thumb-size: 15px;
     display: block;
     inline-size: 100%;
     block-size: 2.75rem;
@@ -337,9 +338,12 @@ const sources = await Promise.all(
     appearance: none;
     cursor: pointer;
   }
-  input:focus-visible {
-    outline: 2px solid currentColor;
-    outline-offset: 2px;
+  input[type='range']:focus {
+    outline: none;
+  }
+  input[type='range']:focus-visible {
+    --thumb-size: 25px;
+    --thumb-ring: inset 0 0 0 2px white, inset 0 0 0 4px #111;
   }
   input::-webkit-slider-runnable-track {
     height: 2px;
@@ -350,20 +354,24 @@ const sources = await Promise.all(
     background: currentColor;
   }
   input::-webkit-slider-thumb {
-    width: 15px;
-    height: 15px;
-    margin-top: -6.5px;
+    box-sizing: border-box;
+    width: var(--thumb-size);
+    height: var(--thumb-size);
+    margin-top: calc((2px - var(--thumb-size)) / 2);
     border: 2px solid currentColor;
     border-radius: 50%;
     background: var(--bronzeLoud);
+    box-shadow: var(--thumb-ring, none);
     appearance: none;
   }
   input::-moz-range-thumb {
-    width: 11px;
-    height: 11px;
+    box-sizing: border-box;
+    width: var(--thumb-size);
+    height: var(--thumb-size);
     border: 2px solid currentColor;
     border-radius: 50%;
     background: var(--bronzeLoud);
+    box-shadow: var(--thumb-ring, none);
   }
   .lighting__labels {
     display: grid;
@@ -481,9 +489,6 @@ const sources = await Promise.all(
     }
     .lighting__labels {
       padding-inline: var(--scene-gutter);
-    }
-    input:focus-visible {
-      outline-offset: -2px;
     }
   }
   @media (max-width: 52rem) {
