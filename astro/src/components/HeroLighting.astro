@@ -313,8 +313,7 @@ const sources = await Promise.all(
     font-size: 1.2em;
   }
   .lighting__control {
-    grid-area: 3 / 1;
-    inline-size: min(100%, 18rem);
+    grid-area: 3 / 1 / 4 / -1;
     margin-block-start: clamp(0.15rem, 0.6vw, 0.65rem);
   }
   input[type='range'] {
@@ -479,17 +478,6 @@ const sources = await Promise.all(
   }
   :global(.home-header[data-twilight][data-night-nav]) {
     --nav-ink: #fff;
-  }
-  @media (max-width: 52rem),
-    (pointer: coarse) and (orientation: landscape) and (max-height: 32rem) {
-    .lighting__control {
-      grid-column: 1 / -1;
-      inline-size: auto;
-      margin-inline: calc(-1 * var(--scene-gutter));
-    }
-    .lighting__labels {
-      padding-inline: var(--scene-gutter);
-    }
   }
   @media (max-width: 52rem) {
     :global(.home-header #main-navigation .desktop-nav) {
