@@ -112,8 +112,8 @@ const sources = await Promise.all(
     video.canPlayType('video/mp4; codecs="avc1.640028"')
   ) {
     const crop = window.matchMedia(portrait.media)
-    // The videos contain a frame for each half-percent, including both ends.
-    const framesPerPercent = 2
+    // Each 12-second sequence includes both endpoints and five frames per percent.
+    const framesPerPercent = 5
     const frameCount = Number(slider.max) * framesPerPercent + 1
     const frameTime = () =>
       ((slider.valueAsNumber * framesPerPercent + 0.5) / frameCount) *
@@ -192,7 +192,7 @@ const sources = await Promise.all(
         if (document.hidden || motion.matches || slider.valueAsNumber !== 0)
           return
         playingIntro = true
-        slider.step = '0.5'
+        slider.step = String(1 / framesPerPercent)
         try {
           await video.play()
           followPlayback()
