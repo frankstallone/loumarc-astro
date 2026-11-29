@@ -6,7 +6,7 @@
     "dev": "astro dev",
     "start": "astro dev",
     "build": "astro build",
-    "preview": "astro preview",
+    "preview": "netlify dev --framework=#custom --command \"vite preview --host 127.0.0.1 --port 45670 --strictPort\" --target-port 45670 --offline --no-open",
     "astro": "astro",
     "lint": "astro check",
     "test": "node --experimental-strip-types --test \"astro.config.test.js\" \"netlify/functions/_shared/*.test.js\" \"src/**/*.test.js\""

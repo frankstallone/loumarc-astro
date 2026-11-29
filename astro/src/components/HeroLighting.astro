@@ -1,0 +1,659 @@
+---
+import { getImage, Image } from 'astro:assets'
+import daylight from '../assets/amazon-lighting/daylight-wide-poster.jpg'
+import portrait from '../assets/amazon-lighting/daylight-portrait-poster.jpg'
+import smallSequence from '../assets/amazon-lighting/small.mp4?url'
+import wideSequence from '../assets/amazon-lighting/wide.mp4?url'
+
+const portraitMedia = '(max-width: 52rem) and (max-aspect-ratio: 1/1)'
+const sources = await Promise.all(
+  [
+    { src: portrait, widths: [480, 720, portrait.width], media: portraitMedia },
+    { src: daylight, widths: [800, 1280, daylight.width], media: undefined },
+  ].map(async ({ src, widths, media }) => ({
+    media,
+    image: await getImage({ src, widths, format: 'webp', quality: 87 }),
+  })),
+)
+---
+
+<figure class="lighting" data-hero-lighting>
+  <div class="lighting__photo">
+    <picture>
+      {
+        sources.map(({ media, image }) => (
+          <Fragment>
+            <source
+              media={media}
+              type="image/webp"
+              srcset={image.srcSet.attribute}
+              sizes="100vw"
+            />
+            {media && (
+              <source media={media} type="image/jpeg" srcset={portrait.src} />
+            )}
+          </Fragment>
+        ))
+      }
+      <Image
+        src={daylight}
+        widths={[800, 1280, daylight.width]}
+        sizes="100vw"
+        alt="Amazon channel letters and blue smile on a paneled building facade"
+        fetchpriority="high"
+        loading="eager"
+        quality={85}
+        decoding="async"
+      />
+    </picture>
+    <video
+      aria-hidden="true"
+      muted
+      playsinline
+      preload="none"
+      data-small={smallSequence}
+      data-wide={wideSequence}></video>
+  </div>
+
+  <div class="lighting__copy">
+    <h1 id="home-heading">Bringing visibility <span>to your goals.</span></h1>
+    <div class="lighting__detail">
+      <p>
+        We guide your sign project with expertise and craftsmanship, so your
+        business gets noticed—and remembered.
+      </p>
+      <div class="lighting__actions">
+        <a class="button" href="#contact-form">Start a sign project</a>
+        <a class="lighting__link" href="#products"
+          >Explore sign types <span aria-hidden="true">↓</span></a
+        >
+      </div>
+    </div>
+  </div>
+
+  <div class="lighting__control" inert>
+    <label for="sign-lighting" class="sr-only">Sign lighting</label>
+    <input
+      id="sign-lighting"
+      type="range"
+      min="0"
+      max="100"
+      step="1"
+      value="0"
+      aria-valuetext="Daylight"
+    />
+    <div class="lighting__labels" aria-hidden="true">
+      <span>Daylight</span><span>Dusk</span><span>Blue hour</span>
+    </div>
+  </div>
+</figure>
+
+<script>
+  const figure = document.querySelector<HTMLElement>('[data-hero-lighting]')
+  const header = figure?.closest('header')
+  const video = figure?.querySelector('video')
+  const control = figure?.querySelector<HTMLElement>('.lighting__control')
+  const slider = figure?.querySelector('input')
+  const portrait = figure?.querySelector('source[media]')
+
+  if (header) {
+    const updateNavigation = () =>
+      header.toggleAttribute('data-scrolled', window.scrollY > 12)
+    updateNavigation()
+    window.addEventListener('scroll', updateNavigation, { passive: true })
+  }
+
+  if (
+    header &&
+    video &&
+    control &&
+    slider &&
+    portrait instanceof HTMLSourceElement &&
+    video.canPlayType('video/mp4; codecs="avc1.640028"')
+  ) {
+    const crop = window.matchMedia(portrait.media)
+    // Each 12-second sequence includes both endpoints and five frames per percent.
+    const framesPerPercent = 5
+    const frameCount = Number(slider.max) * framesPerPercent + 1
+    const frameTime = () =>
+      ((slider.valueAsNumber * framesPerPercent + 0.5) / frameCount) *
+      video.duration
+    const displayedPercent = () =>
+      Math.min(
+        frameCount - 1,
+        Math.floor((video.currentTime * frameCount) / video.duration),
+      ) / framesPerPercent
+    const stops: Record<number, string> = {
+      0: 'Daylight',
+      50: 'Dusk',
+      100: 'Blue hour',
+    }
+
+    // Match the text to the displayed frame, including the daylight fallback.
+    const showFrame = (value: number) => {
+      video.classList.toggle('is-visible', value > 0)
+      header.toggleAttribute('data-evening', value >= 65)
+      header.toggleAttribute('data-twilight', value >= 26 && value <= 84)
+      header.toggleAttribute('data-night-nav', value >= 70)
+    }
+    const seek = () => {
+      if (video.readyState >= video.HAVE_CURRENT_DATA && !video.seeking)
+        video.currentTime = frameTime()
+    }
+    const load = () => {
+      const source = crop.matches ? video.dataset.small : video.dataset.wide
+      if (source && video.getAttribute('src') !== source) {
+        showFrame(0)
+        video.preload = 'auto'
+        video.src = source
+      }
+    }
+    const updateLabel = (value: number) => {
+      const interval = value < 50 ? 'Daylight to dusk' : 'Dusk to blue hour'
+      slider.setAttribute(
+        'aria-valuetext',
+        stops[value] ?? `${value} percent, ${interval}`,
+      )
+    }
+
+    const intro = new AbortController()
+    const motion = window.matchMedia('(prefers-reduced-motion: reduce)')
+    let delay = 0
+    let animation = 0
+    let playingIntro = false
+    const stopIntro = () => {
+      intro.abort()
+      window.clearTimeout(delay)
+      cancelAnimationFrame(animation)
+      if (playingIntro) {
+        video.pause()
+        const value = Math.round(slider.valueAsNumber)
+        slider.step = '1'
+        slider.valueAsNumber = value
+        updateLabel(value)
+      }
+      playingIntro = false
+    }
+    const followPlayback = () => {
+      if (!playingIntro) return
+      const value = displayedPercent()
+      if (value !== slider.valueAsNumber) {
+        slider.valueAsNumber = value
+        updateLabel(value)
+        showFrame(value)
+      }
+      if (video.ended) stopIntro()
+      else animation = requestAnimationFrame(followPlayback)
+    }
+    const scheduleIntro = () => {
+      if (slider.valueAsNumber !== 0) return
+      load()
+      delay = window.setTimeout(async () => {
+        if (document.hidden || motion.matches || slider.valueAsNumber !== 0)
+          return
+        playingIntro = true
+        slider.step = String(1 / framesPerPercent)
+        try {
+          await video.play()
+          followPlayback()
+        } catch {
+          stopIntro()
+        }
+      }, 3000)
+    }
+    let startingDecoder = false
+    const takeControl = async () => {
+      stopIntro()
+      load()
+      if (video.readyState >= video.HAVE_CURRENT_DATA || startingDecoder) return
+      // Mobile Safari can preload only metadata until a gesture starts playback.
+      startingDecoder = true
+      try {
+        await video.play()
+        video.pause()
+        seek()
+      } catch {
+        // A subsequent touch can start playback if focus alone was insufficient.
+      } finally {
+        startingDecoder = false
+      }
+    }
+    control.inert = false
+    if (!motion.matches && !document.hidden) {
+      const options = { signal: intro.signal }
+      motion.addEventListener('change', stopIntro, options)
+      document.addEventListener('visibilitychange', stopIntro, options)
+      window.addEventListener('pagehide', stopIntro, options)
+      if (document.readyState === 'complete') scheduleIntro()
+      else
+        window.addEventListener('load', scheduleIntro, {
+          ...options,
+          once: true,
+        })
+    }
+    slider.addEventListener('focus', takeControl)
+    slider.addEventListener('pointerdown', takeControl)
+    slider.addEventListener('input', () => {
+      takeControl()
+      const value = slider.valueAsNumber
+      updateLabel(value)
+      if (!value) showFrame(0)
+      seek()
+    })
+    crop.addEventListener('change', () => {
+      stopIntro()
+      if (video.src) load()
+    })
+    // Seeking before the first frame is decoded can leave iOS Safari stuck
+    // seeking. Daylight already has a poster and needs no initial seek.
+    video.addEventListener('loadeddata', () => {
+      if (!playingIntro && !startingDecoder && slider.valueAsNumber > 0) seek()
+    })
+    video.addEventListener('seeked', () => {
+      if (playingIntro) return
+      showFrame(slider.valueAsNumber ? displayedPercent() : 0)
+      if (
+        Math.abs(video.currentTime - frameTime()) >
+        video.duration / frameCount / 2
+      )
+        seek()
+    })
+    video.addEventListener('error', () => {
+      stopIntro()
+      showFrame(0)
+      control.inert = true
+    })
+  }
+</script>
+
+<style>
+  :global(.home-header) {
+    --slate-025: #f6f8fa;
+    --slate-075: #e6edf2;
+    --slate-900: #111c28;
+    --slate-950: #09111a;
+    --amber-950: #190f01;
+    --scene-ink: var(--slate-950);
+    --scene-copy: var(--slate-900);
+    --nav-ink: var(--slate-950);
+    --text-edge: rgb(255 255 255 / 40%);
+    --nav-edge: rgb(255 255 255 / 40%);
+    --logo-filter: brightness(0);
+    --scene-gutter: clamp(1.25rem, 4vw, 5.5rem);
+  }
+  :global(.home-header[data-evening]) {
+    --scene-ink: var(--slate-025);
+    --scene-copy: var(--slate-075);
+    --text-edge: rgb(0 0 0 / 48%);
+  }
+  :global(.home-header[data-night-nav]) {
+    --nav-ink: var(--slate-025);
+    --nav-edge: rgb(0 0 0 / 48%);
+    --logo-filter: brightness(0) invert(1);
+  }
+
+  .lighting {
+    --outline-color: var(--scene-ink);
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    display: grid;
+    grid-template-columns: 56% 1fr;
+    grid-template-rows: minmax(25vw, 1fr) auto auto;
+    align-items: end;
+    min-block-size: max(35rem, 46vw, min(100svh, 65vw));
+    margin: 0;
+    padding: 0 var(--scene-gutter) clamp(1rem, 2.3vw, 2.75rem);
+    color: var(--scene-ink);
+    background: #c6cbcd;
+    letter-spacing: 0;
+  }
+  .lighting__photo,
+  .lighting__photo :global(img),
+  .lighting__photo picture,
+  .lighting__photo video {
+    position: absolute;
+    inset: 0;
+    inline-size: 100%;
+    block-size: 100%;
+  }
+  .lighting__photo {
+    z-index: -1;
+  }
+  .lighting__photo :global(img),
+  .lighting__photo video {
+    display: block;
+    object-fit: cover;
+    object-position: 50% 30%;
+  }
+  video {
+    visibility: hidden;
+  }
+  video.is-visible {
+    visibility: visible;
+  }
+  .lighting__copy {
+    grid-area: 2 / 1 / 3 / -1;
+    display: grid;
+    grid-template-columns: 56% 1fr;
+    align-items: end;
+    padding-block: 1.5rem clamp(1.5rem, 3.3vw, 3.75rem);
+  }
+  h1 {
+    margin: 0;
+    font-family: var(--font-display);
+    font-size: clamp(3.3rem, 6.32vw, 8rem);
+    font-weight: 300;
+    line-height: 0.94;
+    letter-spacing: -0.045em;
+  }
+  h1 span {
+    display: block;
+  }
+  .lighting__detail {
+    padding-block-end: 0.2rem;
+  }
+  .lighting__detail p {
+    max-inline-size: 27em;
+    margin: 0;
+    color: var(--scene-copy);
+    font-size: clamp(1rem, 1.375vw, 1.65rem);
+    line-height: 1.4;
+    letter-spacing: -0.033em;
+    font-weight: 400;
+    text-wrap: balance;
+  }
+  .lighting__actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.3rem clamp(0.8rem, 1.6vw, 2rem);
+    margin-block-start: clamp(0.75rem, 1.5vw, 1.75rem);
+  }
+  .lighting__actions a {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-block-size: 2.75rem;
+    font-size: clamp(0.92rem, 1.08vw, 1.25rem);
+    font-weight: 550;
+    letter-spacing: -0.026em;
+  }
+  .lighting__actions .button {
+    --spot-color-text: var(--amber-950);
+    padding: 0.85em 1.65em;
+  }
+  .lighting__actions .button:hover {
+    background: #ffcb67;
+  }
+  .lighting__link {
+    gap: 0.45em;
+    text-underline-offset: 0.29em;
+  }
+  .lighting__link:hover {
+    text-decoration: underline;
+    text-decoration-thickness: 2px;
+  }
+  .lighting__link span {
+    font-size: 1.2em;
+  }
+  .lighting__control {
+    grid-area: 3 / 1 / 4 / -1;
+    margin-block-start: clamp(0.15rem, 0.6vw, 0.65rem);
+  }
+  /* Reserve the slider row while playback controls are unavailable. */
+  .lighting__control[inert] {
+    visibility: hidden;
+  }
+  input[type='range'] {
+    --thumb-size: 15px;
+    display: block;
+    inline-size: 100%;
+    block-size: 2.75rem;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 0.25rem;
+    background:
+      radial-gradient(circle at 7.5px 50%, currentColor 2px, transparent 2.6px),
+      radial-gradient(circle at 50% 50%, currentColor 2px, transparent 2.6px),
+      radial-gradient(
+        circle at calc(100% - 7.5px) 50%,
+        currentColor 2px,
+        transparent 2.6px
+      );
+    color: var(--scene-ink);
+    appearance: none;
+    cursor: pointer;
+  }
+  input[type='range']:focus {
+    outline: none;
+  }
+  input[type='range']:focus-visible {
+    --thumb-size: 25px;
+    --thumb-ring: inset 0 0 0 2px white, inset 0 0 0 4px #111;
+  }
+  input::-webkit-slider-runnable-track {
+    height: 2px;
+    background: currentColor;
+  }
+  input::-moz-range-track {
+    height: 2px;
+    background: currentColor;
+  }
+  input::-webkit-slider-thumb {
+    box-sizing: border-box;
+    width: var(--thumb-size);
+    height: var(--thumb-size);
+    margin-top: calc((2px - var(--thumb-size)) / 2);
+    border: 2px solid currentColor;
+    border-radius: 50%;
+    background: var(--bronzeLoud);
+    box-shadow: var(--thumb-ring, none);
+    appearance: none;
+  }
+  input::-moz-range-thumb {
+    box-sizing: border-box;
+    width: var(--thumb-size);
+    height: var(--thumb-size);
+    border: 2px solid currentColor;
+    border-radius: 50%;
+    background: var(--bronzeLoud);
+    box-shadow: var(--thumb-ring, none);
+  }
+  .lighting__labels {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    margin-block-start: -0.4rem;
+    color: var(--scene-copy);
+    font-size: clamp(0.78rem, 0.88vw, 0.95rem);
+    line-height: 1.25;
+    letter-spacing: -0.025em;
+    font-weight: 500;
+    pointer-events: none;
+  }
+  .lighting__labels span:last-child {
+    text-align: right;
+  }
+  /* The fixed navigation gains an opaque surface as soon as it leaves its
+     original position above the photograph. */
+  :global(.home-header #main-navigation) {
+    inset-block-start: 0;
+    inline-size: 100%;
+    padding: clamp(0.65rem, 1.85vw, 2.2rem) var(--scene-gutter);
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    flex-wrap: nowrap;
+    gap: clamp(0.75rem, 3vw, 3rem);
+    color: var(--nav-ink);
+    --text-edge: var(--nav-edge);
+  }
+  :global(.home-header[data-scrolled] #main-navigation) {
+    --text-edge: transparent;
+    padding-block: 0.65rem;
+    color: var(--slate-950);
+    background: var(--slate-025);
+    box-shadow: 0 1px rgb(9 17 26 / 15%);
+    --logo-filter: brightness(0);
+  }
+  :global(.home-header #main-navigation .header-logo) {
+    display: flex;
+    margin-inline-end: auto;
+  }
+  :global(.home-header #main-navigation .header-logo img) {
+    width: clamp(7.8rem, 11.45vw, 13.75rem);
+    height: auto;
+    filter: var(--logo-filter) drop-shadow(0 0 1px var(--text-edge));
+  }
+  :global(.home-header #main-navigation .header-logo a) {
+    display: flex;
+    align-items: center;
+    min-block-size: 2.75rem;
+  }
+  :global(.home-header #main-navigation .desktop) {
+    align-items: center;
+    gap: clamp(1rem, 2.1vw, 2.5rem);
+    margin: 0;
+    padding: 0;
+    border-radius: 0;
+    background: transparent;
+  }
+  :global(.home-header #main-navigation .desktop a) {
+    display: inline-flex;
+    align-items: center;
+    min-block-size: 2.75rem;
+    font-size: clamp(0.9rem, 1.08vw, 1.18rem);
+    font-weight: 500;
+    letter-spacing: -0.02em;
+  }
+  :global(.home-header #main-navigation > .button) {
+    display: inline-grid;
+    place-items: center;
+    min-block-size: 2.75rem;
+    padding: 0.45rem clamp(1.2rem, 2vw, 2.5rem);
+    background: transparent;
+    color: inherit;
+    border: 1px solid currentColor;
+    font-weight: 500;
+    transition-property: transform;
+  }
+  :global(.home-header #main-navigation > .button:hover) {
+    color: var(--slate-950);
+    background: var(--slate-025);
+    border: 1px solid var(--slate-950);
+    text-shadow: none;
+  }
+  h1,
+  .lighting__detail p,
+  .lighting__link,
+  .lighting__labels,
+  :global(.home-header #main-navigation .desktop a),
+  :global(.home-header #main-navigation > .button) {
+    text-shadow:
+      0 0 1.5px var(--text-edge),
+      0 0 1px var(--text-edge);
+  }
+  :global(.home-header[data-twilight]:not([data-evening])) {
+    --scene-ink: #010305;
+    --scene-copy: #010305;
+  }
+  :global(.home-header[data-twilight][data-evening]) {
+    --scene-ink: #fff;
+    --scene-copy: #fff;
+  }
+  :global(.home-header[data-twilight]:not([data-night-nav])) {
+    --nav-ink: #010305;
+  }
+  :global(.home-header[data-twilight][data-night-nav]) {
+    --nav-ink: #fff;
+  }
+  @media (max-width: 52rem) {
+    :global(.home-header #main-navigation .desktop-nav) {
+      display: none;
+    }
+    :global(.home-header #main-navigation .mobile-nav) {
+      display: block;
+      order: 2;
+    }
+    :global(.home-header #main-navigation) {
+      gap: 0.65rem;
+    }
+    :global(.home-header .mobile-open) {
+      border: 1px solid currentColor;
+      border-radius: 100%;
+      background: transparent;
+      color: inherit;
+    }
+    :global(.home-header .mobile-nav-container) {
+      z-index: 2;
+    }
+  }
+  @media (max-width: 52rem) and (max-aspect-ratio: 1/1) {
+    .lighting {
+      grid-template-columns: 1fr;
+      grid-template-rows: minmax(73vw, 1fr) auto auto;
+      min-block-size: max(41rem, min(100svh, 203vw));
+      padding-block-end: clamp(1.2rem, 4vw, 2rem);
+    }
+    .lighting__photo :global(img),
+    .lighting__photo video {
+      object-position: 50% 0;
+    }
+    .lighting__copy {
+      display: block;
+      padding-block: clamp(0.75rem, 3vw, 1.5rem) clamp(1.1rem, 4vw, 2rem);
+    }
+    h1 {
+      font-size: clamp(2.45rem, 12.1vw, 5.5rem);
+    }
+    .lighting__detail {
+      margin-block-start: clamp(1rem, 3.5vw, 1.8rem);
+    }
+    .lighting__detail p {
+      font-size: clamp(1rem, 4.2vw, 1.2rem);
+      max-inline-size: 32em;
+      text-wrap: pretty;
+    }
+    .lighting__control {
+      margin-block-start: 0.15rem;
+    }
+  }
+  @media (max-width: 45rem) and (min-aspect-ratio: 1/1) {
+    .lighting {
+      min-block-size: max(31rem, 60vw);
+    }
+    h1 {
+      font-size: 7vw;
+    }
+    .lighting__copy {
+      grid-template-columns: 50% 1fr;
+      gap: 0.75rem;
+    }
+    .lighting__actions {
+      gap: 0 0.6rem;
+    }
+  }
+  @media (max-width: 22rem) {
+    :global(.home-header #main-navigation) {
+      gap: 0.4rem;
+    }
+    :global(.home-header #main-navigation > .button) {
+      padding-inline: 0.85rem;
+    }
+    .lighting__actions a {
+      font-size: 0.82rem;
+    }
+    .lighting__actions .button {
+      padding-inline: 1.12em;
+    }
+    .lighting__actions {
+      column-gap: 0.375rem;
+    }
+  }
+  @media (forced-colors: active) {
+    input[type='range'] {
+      appearance: auto;
+    }
+  }
+</style>

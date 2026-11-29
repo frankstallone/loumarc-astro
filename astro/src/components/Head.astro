@@ -34,15 +34,17 @@ const title = meta.title || settings.companyName;
 const description = meta.description || settings.description;
 const canonicalURL = meta.canonicalURL || settings.url;
 
-const createOgImage = getVanityURL({
+const pageImage = meta.image ? new URL(meta.image, canonicalURL).href : undefined;
+const fallbackImage = '/images/og-image.png';
+const ogImage = pageImage || getVanityURL({
   imgObj: settings.ogImage,
   title: 'Loumarc Signs Custom Sign Company New Jersey',
   width: 1200,
   height: 630,
   format: 'jpg',
   quality: 90,
-});
-const ogImage = createOgImage || '/images/og-image.png';
+}) || fallbackImage;
+const imageAlt = meta.imageAlt || `Loumarc Signs. ${settings.description}`;
 
 let schema = null;
 if (productSchema) {
@@ -68,21 +70,15 @@ if (productSchema) {
   <meta property="og:title" content={title} />
   <meta property="og:description" content={description} />
   <meta property="og:image" content={ogImage} />
-  <meta
-    property="og:image:alt"
-    content={`Loumarc Signs. ${settings.description}`}
-  />
+  <meta property="og:image:alt" content={imageAlt} />
 
   <!-- Twitter -->
   <meta property="twitter:card" content="summary_large_image" />
   <meta property="twitter:url" content={canonicalURL} />
   <meta property="twitter:title" content={title} />
   <meta property="twitter:description" content={description} />
-  <meta property="twitter:image" content="/images/og-image.png" />
-  <meta
-    property="twitter:image:alt"
-    content={`Loumarc Signs. ${settings.description}`}
-  />
+  <meta property="twitter:image" content={pageImage || fallbackImage} />
+  <meta property="twitter:image:alt" content={imageAlt} />
   <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
   <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png" />
   <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png" />

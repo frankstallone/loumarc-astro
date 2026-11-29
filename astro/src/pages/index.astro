@@ -4,9 +4,8 @@ import Header from '../components/Header.astro'
 import Card from '../components/Card.astro'
 import FormBuilder from '../components/FormBuilder.astro'
 import { sanityClient } from 'sanity:client'
-import { Picture } from 'astro:assets'
-
-import heroImage from '../assets/Amazon-trusts-Loumarc-Signs-Channel-Letters-Signs-02.jpg'
+import HeroLighting from '../components/HeroLighting.astro'
+import homepageCard from '../assets/homepage-blue-hour.jpg'
 
 const products = await sanityClient.fetch(`*[_type == "product"]`)
 const featuredProductSlugs = [
@@ -32,151 +31,18 @@ const orderedProducts = featuredProduct
 const meta = {
   title: 'Loumarc Signs | High-end full service sign experts',
   canonicalURL: 'https://loumarcsigns.com/',
+  image: homepageCard.src,
+  imageAlt: 'Loumarc Signs. Illuminated Amazon channel letters at blue hour. Bringing visibility to your goals.',
 }
 ---
 
 <Layout meta={meta}>
-  <style is:inline>
-    #main-navigation .header-logo > a,
-    #main-navigation .header-logo img {
-      padding: 0;
-      border-radius: 0;
-      background: transparent;
-    }
-
-    @media (min-width: 44.01rem) {
-      #main-navigation {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        position: fixed;
-        inset-block-start: clamp(1rem, calc(0.91rem + 0.43vw), 1.25rem);
-        z-index: 500;
-        inline-size: 100vw;
-        padding-inline: 3vw;
-      }
-
-      #main-navigation .desktop-nav,
-      #main-navigation .header-logo {
-        display: flex;
-      }
-
-      #main-navigation .mobile-nav {
-        display: none;
-      }
-
-      #main-navigation ul.desktop {
-        display: flex;
-        align-items: center;
-        gap: clamp(1rem, calc(0.91rem + 0.43vw), 1.25rem);
-        margin: 0;
-        padding: 14px 24px 16px;
-        border-radius: 12px;
-        background: rgb(252 252 252 / 72%);
-        list-style: none;
-      }
-
-      .home-hero {
-        display: grid;
-        grid-template-rows: auto auto;
-        min-block-size: 0;
-        overflow: visible;
-      }
-
-      .home-hero__copy {
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        justify-content: flex-start;
-        inline-size: 100%;
-        padding-block: clamp(6rem, calc(5.48rem + 2.61vw), 7.5rem)
-          clamp(2rem, calc(1.83rem + 0.87vw), 2.5rem);
-        text-align: center;
-      }
-
-      .home-hero h1 {
-        max-inline-size: 13ch;
-        margin-block: 0;
-        font-family: 'Facundo', system-ui, sans-serif;
-        font-size: clamp(3.5rem, min(7.2vw, 8svh), 5.2rem);
-        font-weight: 300;
-        line-height: 0.92;
-        letter-spacing: -0.035em;
-        text-wrap: balance;
-      }
-
-      .home-hero__summary {
-        max-inline-size: 52ch;
-        margin-block-start: clamp(1rem, calc(0.91rem + 0.43vw), 1.25rem);
-        font-size: clamp(1rem, calc(0.91rem + 0.43vw), 1.25rem);
-        letter-spacing: -0.02ch;
-        text-wrap: pretty;
-      }
-
-      .home-hero__actions {
-        display: flex;
-        flex-wrap: wrap;
-        align-items: center;
-        justify-content: center;
-        gap: clamp(0.75rem, calc(0.58rem + 0.87vw), 1.25rem);
-        margin-block-start: clamp(1.5rem, calc(1.37rem + 0.65vw), 1.88rem);
-      }
-
-      .home-hero__media {
-        position: relative;
-        min-block-size: 0;
-        margin: 0;
-        overflow: hidden;
-        background: #b9c9e5;
-      }
-
-      .home-hero__image {
-        display: block;
-        inline-size: 100%;
-        block-size: auto;
-        object-fit: contain;
-        object-position: center;
-      }
-    }
-  </style>
   <a href="#main" class="sr-only sr-only-focusable">Skip to content</a>
 
   <header class="home-header">
     <Header location="home" />
     <section class="home-hero" aria-labelledby="home-heading">
-      <div class="home-hero__copy wrapper">
-        <h1 id="home-heading">
-          Bringing visibility <span>to your goals.</span>
-        </h1>
-        <p class="home-hero__summary">
-          We guide your sign project with expertise and craftsmanship, so your
-          business gets noticed—and remembered.
-        </p>
-        <div class="home-hero__actions">
-          <a class="button" href="#contact-form">Start a sign project</a>
-          <a class="home-link" href="#products">
-            Explore sign types <span aria-hidden="true">↓</span>
-          </a>
-        </div>
-      </div>
-
-      <figure class="home-hero__media">
-        <Picture
-          src={heroImage}
-          widths={[600, 1000, 1600, 2200, heroImage.width]}
-          sizes="100vw"
-          class="home-hero__image"
-          alt="Amazon channel-letter sign created by Loumarc Signs"
-          fetchpriority="high"
-          loading="eager"
-          quality={85}
-          formats={['avif', 'webp']}
-          decoding="async"
-        />
-        <figcaption>
-          Channel letters created for Amazon by Loumarc Signs
-        </figcaption>
-      </figure>
+      <HeroLighting />
     </section>
   </header>
 
@@ -276,62 +142,6 @@ const meta = {
 </Layout>
 
 <style>
-  .home-header {
-    background: var(--home-sky);
-  }
-
-  .home-hero {
-    display: grid;
-    grid-template-rows: minmax(24rem, 45svh) minmax(24rem, 55svh);
-    min-block-size: 100svh;
-    overflow: hidden;
-  }
-
-  .home-hero__copy {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    inline-size: 100%;
-    padding-block: calc(var(--space-2xl) + var(--space-s)) var(--space-l);
-    text-align: center;
-  }
-
-  .home-hero h1 {
-    max-inline-size: 13ch;
-    margin-block: 0;
-    font-size: clamp(3.2rem, 7.2vw, 5.8rem);
-    font-weight: 300;
-    line-height: 0.92;
-    letter-spacing: -0.035em;
-    text-wrap: balance;
-  }
-
-  .home-hero h1 span {
-    display: block;
-  }
-
-  .home-hero__summary {
-    max-inline-size: 52ch;
-    margin-block-start: var(--space-s);
-    font-size: var(--step-0);
-    letter-spacing: -0.02ch;
-    text-wrap: pretty;
-  }
-
-  .home-hero__actions {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: center;
-    gap: var(--space-xs-s);
-    margin-block-start: var(--space-m);
-  }
-
-  .home-hero__actions .button {
-    min-block-size: 3rem;
-  }
-
   .home-link {
     display: inline-flex;
     align-items: center;
@@ -355,37 +165,6 @@ const meta = {
 
   .home-link:active {
     transform: translateY(1px);
-  }
-
-  .home-hero__media {
-    position: relative;
-    min-block-size: 0;
-    margin: 0;
-    overflow: hidden;
-    background: var(--sea300);
-  }
-
-  .home-hero__image {
-    inline-size: 100%;
-    block-size: 100%;
-    object-fit: cover;
-    object-position: center 47%;
-    animation: hero-image-in var(--duration-marketing) var(--ease-out) both;
-  }
-
-  .home-hero figcaption {
-    position: absolute;
-    inset-inline-end: var(--gutter);
-    inset-block-end: var(--space-s);
-    max-inline-size: 34ch;
-    padding: var(--space-2xs) var(--space-xs);
-    border-radius: 4px;
-    background: var(--gray1200);
-    color: var(--gray100);
-    font-size: var(--step--2);
-    font-weight: 400;
-    letter-spacing: 0;
-    line-height: 1.35;
   }
 
   .home-promise {
@@ -549,6 +328,23 @@ const meta = {
 
   .home-products__grid :global(.button) {
     margin-block-start: auto;
+    transition:
+      background-color var(--duration-feedback) ease,
+      transform var(--duration-press) var(--ease-out);
+  }
+
+  .home-products__grid :global(.button:hover) {
+    background: var(--bronze400);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .home-products__grid :global(.button:hover) {
+      transform: translateY(-1px);
+    }
+  }
+
+  .home-products__grid :global(.button:active) {
+    transform: scale(0.97);
   }
 
   .home-contact {
@@ -629,118 +425,13 @@ const meta = {
     letter-spacing: 0;
   }
 
-  :global(.home-header #main-navigation) {
-    top: var(--space-s);
-  }
-
-  :global(.home-header #main-navigation ul.desktop) {
-    background: rgb(252 252 252 / 72%);
-  }
-
-  :global(.home-header .mobile-open) {
-    background: var(--gray100);
-  }
-
-  :global(.home-header #main-navigation .button),
-  .home-hero__actions .button,
-  .home-products__grid :global(.button) {
-    transition:
-      background-color var(--duration-feedback) ease,
-      transform var(--duration-press) var(--ease-out);
-  }
-
-  :global(.home-header #main-navigation .button:hover),
-  .home-hero__actions .button:hover,
-  .home-products__grid :global(.button:hover) {
-    background: var(--bronze400);
-  }
-
-  @media (hover: hover) and (pointer: fine) {
-    :global(.home-header #main-navigation .button:hover),
-    .home-hero__actions .button:hover,
-    .home-products__grid :global(.button:hover) {
-      transform: translateY(-1px);
-    }
-  }
-
-  :global(.home-header #main-navigation .button:active),
-  .home-hero__actions .button:active,
-  .home-products__grid :global(.button:active) {
-    transform: scale(0.97);
-  }
-
-  @keyframes hero-image-in {
-    from {
-      opacity: 0.82;
-      transform: scale(1.015);
-    }
-    to {
-      opacity: 1;
-      transform: scale(1);
-    }
-  }
-
   @media (max-width: 62rem) {
     .home-products__grid {
       grid-template-columns: repeat(2, minmax(0, 1fr));
     }
   }
 
-  @media (min-width: 44.01rem) {
-    .home-hero {
-      grid-template-rows: auto auto;
-      min-block-size: 0;
-      overflow: visible;
-    }
-
-    .home-hero__copy {
-      justify-content: flex-start;
-      padding-block: calc(var(--space-2xl) + var(--space-l)) var(--space-l);
-    }
-
-    .home-hero h1 {
-      font-size: clamp(3.5rem, min(7.2vw, 8svh), 5.2rem);
-    }
-
-    .home-hero__media {
-      min-block-size: 0;
-      background: var(--home-sky);
-    }
-
-    .home-hero__image {
-      display: block;
-      block-size: auto;
-      object-fit: contain;
-      object-position: center;
-    }
-  }
-
   @media (max-width: 44rem) {
-    .home-hero {
-      grid-template-rows: minmax(29rem, 56svh) minmax(20rem, 44svh);
-    }
-
-    .home-hero__copy {
-      padding-block-start: calc(var(--space-2xl) + var(--space-m));
-    }
-
-    .home-hero h1 {
-      font-size: clamp(3.25rem, 15vw, 4.4rem);
-    }
-
-    .home-hero__summary {
-      font-size: 1rem;
-    }
-
-    .home-hero__actions {
-      flex-direction: column;
-    }
-
-    .home-hero figcaption {
-      inset-inline: var(--gutter) auto;
-      max-inline-size: min(32ch, calc(100% - (2 * var(--gutter))));
-    }
-
     .home-promise .home-promise__inner {
       grid-template-columns: 1fr;
     }
@@ -766,6 +457,7 @@ const meta = {
     }
 
     .home-products__rail {
+      position: relative;
       max-inline-size: none;
       padding-inline: 0;
       overflow-x: auto;
@@ -814,20 +506,11 @@ const meta = {
     .home-contact {
       padding-block: calc(var(--space-2xl) + 4rem) var(--space-2xl);
     }
-
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .home-hero__image {
-      animation: none;
-    }
-
     .home-products__grid :global(.card > a:hover img),
     .home-link:active,
-    :global(.home-header #main-navigation .button:hover),
-    :global(.home-header #main-navigation .button:active),
-    .home-hero__actions .button:hover,
-    .home-hero__actions .button:active,
     .home-products__grid :global(.button:hover),
     .home-products__grid :global(.button:active) {
       transform: none;
