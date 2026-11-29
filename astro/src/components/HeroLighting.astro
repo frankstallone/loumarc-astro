@@ -71,7 +71,7 @@ const sources = await Promise.all(
     </div>
   </div>
 
-  <div class="lighting__control" hidden>
+  <div class="lighting__control" inert>
     <label for="sign-lighting" class="sr-only">Sign lighting</label>
     <input
       id="sign-lighting"
@@ -218,7 +218,7 @@ const sources = await Promise.all(
         startingDecoder = false
       }
     }
-    control.hidden = false
+    control.inert = false
     if (!motion.matches && !document.hidden) {
       const options = { signal: intro.signal }
       motion.addEventListener('change', stopIntro, options)
@@ -261,7 +261,7 @@ const sources = await Promise.all(
     video.addEventListener('error', () => {
       stopIntro()
       showFrame(0)
-      control.hidden = true
+      control.inert = true
     })
   }
 </script>
@@ -400,6 +400,10 @@ const sources = await Promise.all(
   .lighting__control {
     grid-area: 3 / 1 / 4 / -1;
     margin-block-start: clamp(0.15rem, 0.6vw, 0.65rem);
+  }
+  /* Reserve the slider row while playback controls are unavailable. */
+  .lighting__control[inert] {
+    visibility: hidden;
   }
   input[type='range'] {
     --thumb-size: 15px;
