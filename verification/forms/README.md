@@ -8,8 +8,10 @@ catch-all once returned a 404 there after verification had already succeeded.
 exact PR head on Loumarc’s project. It uses public Netlify metadata and a
 deploy-specific URL. The GET must return 200 directly and match
 `astro/public/forms/submit.html` byte for byte. Astro copies this file unchanged
-into `dist`. A missing preview fails the check. If a deploy was delayed or
-required approval, rerun the check once that commit has a ready preview.
+into `dist`. The preview-only rule in `astro/netlify.toml` keeps Netlify from
+skipping PRs that change only files outside `astro/`. A missing preview fails
+the check. If a deploy was delayed or required approval, rerun the check once
+that commit has a ready preview among the project's latest 50 deploys.
 
 To replay with Node 22+ from the repository root, check out the PR head and run
 

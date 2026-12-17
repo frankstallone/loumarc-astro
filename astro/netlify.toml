@@ -4,6 +4,11 @@
   command = "npm run build"
   edge_functions = "netlify/edge-functions"
 
+# Every PR needs a preview for its own SHA, even for changes outside astro/.
+# Netlify continues the build when the ignore command exits with 1.
+[context.deploy-preview]
+  ignore = "exit 1"
+
 [functions]
   directory = "netlify/functions"
 
