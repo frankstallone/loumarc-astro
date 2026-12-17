@@ -9,6 +9,7 @@ This repository contains the source code for the Loumarc Signs website. The proj
 ## Requirements
 - Node.js `>=22`
 - npm
+- Netlify CLI for previewing the built site (`npm install -g netlify-cli`)
 
 ## Project Structure
 
@@ -82,9 +83,13 @@ Run these commands from the `/astro` directory to work with the Astro site:
 | :--------------------- | :--------------------------------------------- |
 | `npm run dev` | Start the Astro site locally |
 | `npm run build` | Build the site for production |
-| `npm run preview` | Preview the built site |
+| `npm run preview` | Serve the production build locally with Netlify Image CDN support |
 | `npm run astro` | Access the Astro CLI |
 | `npm run lint` | Run Astro checks |
+
+With the preview running, run `node astro/tasks/check-hero-preview.mjs` from the
+repository root to check the homepage photo and video seeking. Pass the preview
+URL as an argument if you selected a different port.
 
 ## Sanity Studio Commands
 

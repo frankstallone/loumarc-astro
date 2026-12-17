@@ -20,6 +20,7 @@ export type Header = {
     description?: string
     canonicalURL?: URL | string
     image?: string
+    imageAlt?: string
     robots?: string
   }
   productSchema?: {
