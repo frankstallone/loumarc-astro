@@ -14,11 +14,16 @@ export default defineConfig({
       apiVersion: '2023-04-24',
       useCdn: false,
     }),
-    sitemap(),
+    sitemap({
+      // The thank-you page points to the homepage, and the request form is noindex.
+      filter: (page) =>
+        !['/thank-you/', '/request-form/'].includes(new URL(page).pathname),
+    }),
     partytown(),
   ],
 
   site: 'https://loumarcsigns.com',
+  compressHTML: true,
   adapter: netlify({
     devFeatures: {
       environmentVariables: true,
