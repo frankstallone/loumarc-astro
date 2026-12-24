@@ -131,10 +131,8 @@ const submitLabel = FormLabels['default'].submit;
     aStatusEl.tabIndex = -1;
 
     aCap?.addEventListener('solve', (event: any) => {
-      // Capture the CapJS token from the widget
       if (aTokenInput) {
         let token = aCap.getToken ? aCap.getToken() : event.detail?.token || '';
-        // If token is an array, take the first element
         if (Array.isArray(token)) {
           token = token[0];
         }
@@ -149,7 +147,6 @@ const submitLabel = FormLabels['default'].submit;
     });
 
     aCap?.addEventListener('reset', () => {
-      // Clear the token when reset
       if (aTokenInput) {
         aTokenInput.value = '';
       }
@@ -157,7 +154,7 @@ const submitLabel = FormLabels['default'].submit;
 
     // Progressive enhancement: inline success + redirect for GA
     aForm?.addEventListener('submit', async (e) => {
-      if (!(window as any).fetch) return; // fallback to normal submit if no fetch
+      if (!(window as any).fetch) return;
       if (!aTokenInput?.value) {
         e.preventDefault();
         aPendingSubmit = true;
@@ -179,7 +176,6 @@ const submitLabel = FormLabels['default'].submit;
           try {
             aCap.focus();
           } catch (err) {
-            // Some browsers may throw if element is not focusable yet; safe to ignore
             console.warn('[access-form] aCap.focus() failed; non-critical', err);
           }
         }
@@ -195,7 +191,6 @@ const submitLabel = FormLabels['default'].submit;
         try {
           aStatusEl.focus();
         } catch (err) {
-          // Focus can fail if element is not yet in DOM tree; safe to ignore
           console.warn('[access-form] aStatusEl.focus() failed; non-critical', err);
         }
       }
@@ -214,7 +209,6 @@ const submitLabel = FormLabels['default'].submit;
             try {
               (aSuccessMsg as any).focus?.();
             } catch (err) {
-              // Focus may fail if element is not focusable; safe to ignore
               console.warn('[access-form] aSuccessMsg.focus() failed; non-critical', err);
             }
           }
