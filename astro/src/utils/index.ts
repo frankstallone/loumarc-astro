@@ -15,27 +15,14 @@ export interface PortableTextHeading {
   htmlTag: string;
 }
 
-/**
- * Turns a page title into dash-seperated lowercase string
- * @param title Page title string
- * @returns Dash-seperated lowercase string
- */
 export function spaceToDash(title: string) {
   return title.toLowerCase().replace(/\s/g, '-');
 }
-
-/**
- * Function that returns a SEO friendly string for image name
- * @param title Page title
- * @param secondaryInfo Array of strings to be used in image name
- * @returns SEO friendly string for image name
- */
 
 export function getSeoStrings(
   index: number,
   secondaryInfo?: Array<string> | null,
 ) {
-  // Array of SEO locations for product pages
   const seoLocations = [
     'new-jersey',
     'southern-new-jersey',
@@ -43,10 +30,8 @@ export function getSeoStrings(
     'northern-new-jersey',
     'near-me',
   ];
-  // Array of secondary info for creating image names, if none provided, use SEO locations are default
   const secondaryInfoStrings = secondaryInfo ? secondaryInfo : seoLocations;
 
-  // If we have an index, let's use it to return a specific string from the array
   if (secondaryInfoStrings[index]) {
     return `${secondaryInfoStrings[index]}`;
   } else {
@@ -56,28 +41,19 @@ export function getSeoStrings(
   }
 }
 
-/**
- * Function that returns a vanity URL for an image
- * @param options ImageUrlBuilderOptions
- * @param secondaryInfo Array of strings to be used in image name
- * @returns Vanity URL string
- */
 export function getVanityURL(
   options: ImageUrlBuilderOptions,
   secondaryInfo?: Array<string> | null,
 ) {
-  // Constructed Sanity URL for webp image
   const originalURL = urlForImage(options.imgObj)
     .width(options.width)
     .height(options.height)
     .format(options.format)
     .quality(options.quality)
     .url();
-  // Index of the query string for .slice() method below
   const originalURLQueryIndex = originalURL.indexOf('?');
   const pageTitleDashed = spaceToDash(options.title);
 
-  // Return URL with page title only if secondary info is null or there is no index
   if (secondaryInfo === null || options.index === undefined)
     return (
       originalURL.slice(0, originalURLQueryIndex) +
@@ -86,7 +62,6 @@ export function getVanityURL(
     );
 
   const seoStrings = getSeoStrings(options.index, secondaryInfo);
-  // Return URL with SEO friendly image name
   return (
     originalURL.slice(0, originalURLQueryIndex) +
     `/${pageTitleDashed}-${seoStrings}.${options.format}` +
@@ -94,15 +69,7 @@ export function getVanityURL(
   );
 }
 
-/**
- * Function that creates a Schema.org JSON-LD script for a product
- * @param product props.productSchema in <Head> component
- * @param siteSettings Site settings in Sanity
- * @returns
- */
-
 export function getProductSchema(product: any, siteSettings: any) {
-  // Creating product image for schema.org
   const schemaImage = getVanityURL(
     {
       imgObj: product.image,
@@ -114,7 +81,6 @@ export function getProductSchema(product: any, siteSettings: any) {
     },
     null,
   );
-  // Creates an array of Offers for schema.org
   function createOffer(items: Array<string>) {
     return items.map((item) => {
       return {
@@ -170,21 +136,9 @@ export function getProductSchema(product: any, siteSettings: any) {
   )}</script>`;
 }
 
-/**
- * Function that removes colons and periods from a string
- * @param string `string` to remove characters from
- * returns `string` without colons and periods
- */
-
 export function removeColonsAndPeriods(string: string) {
   return string.replace(/[:.]/g, '');
 }
-
-/**
- * Function that returns a string with an html heading tag and id
- * @param portableTextHeading `PortableTextHeading` object
- * returns `string` with html heading tag and id
- */
 
 export function idsForHeadings(portableTextHeading: PortableTextHeading) {
   const { content, htmlTag } = portableTextHeading;

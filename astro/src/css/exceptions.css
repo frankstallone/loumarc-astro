@@ -8,7 +8,6 @@
 
 .cover[data-location='home'] > :first-child {
   margin-block: auto;
-  /* margin-block-start: 20vh; */
 }
 
 @media (min-width: 700px) {
@@ -28,20 +27,3 @@
     margin-block-end: calc(0.5 * var(--negative-gutter));
   }
 }
-
-/* Media queries
-@media (min-width: 35em) {
-}
-
-@media (min-width: 50em) {
-}
-
-@media (min-width: 80em) {
-}
-
-@media (min-width: 90em) {
-}
-
-@media (min-width: 120em) {
-}
-*/

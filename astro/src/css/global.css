@@ -61,7 +61,7 @@ blockquote:not([class]) {
   margin-inline-start: var(--space-m);
 }
 
-/* Markdown blockquuote:not([class])s aren't ideal, so we're presuming the person quoted is the last p */
+/* Assumes the last paragraph contains the attribution. */
 blockquote:not([class]) p:last-of-type {
   font-family: var(--font-base);
   font-size: var(--step-1);
